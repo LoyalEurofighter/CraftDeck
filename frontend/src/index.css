@@ -3,43 +3,43 @@
 @tailwind utilities;
 
 :root {
-  /* Light mode: refined warm parchment + monochrome charcoal accent */
-  --bg-main: #f4f3ef;
-  --bg-sidebar: #eceae4;
-  --bg-card: #ffffff;
-  --bg-elevated: #eceae4;
-  --bg-input: #ffffff;
-  --border-subtle: #dfddd6;
-  --border-strong: #c9c6bd;
-  --text-primary: #171716;
-  --text-secondary: #5c5b57;
-  --text-faint: #8c8a84;
-  --accent: #2c2c2a;
-  --accent-hover: #1c1c1b;
-  --accent-fg: #f7f7f5;
+  /* Light mode: refined warm parchment + monochrome charcoal accent (RGB triplets for Tailwind alpha support) */
+  --bg-main: 244 243 239;
+  --bg-sidebar: 236 234 228;
+  --bg-card: 255 255 255;
+  --bg-elevated: 236 234 228;
+  --bg-input: 255 255 255;
+  --border-subtle: 223 221 214;
+  --border-strong: 201 198 189;
+  --text-primary: 23 23 22;
+  --text-secondary: 92 91 87;
+  --text-faint: 140 138 132;
+  --accent: 44 44 42;
+  --accent-hover: 28 28 27;
+  --accent-fg: 247 247 245;
 }
 
 .dark {
   /* Dark mode: slightly deeper charcoal background + crisp greyish-white accent */
-  --bg-main: #161615;
-  --bg-sidebar: #111110;
-  --bg-card: #1e1e1c;
-  --bg-elevated: #272725;
-  --bg-input: #131312;
-  --border-subtle: #2e2e2b;
-  --border-strong: #40403c;
-  --text-primary: #f2f2ee;
-  --text-secondary: #a6a59f;
-  --text-faint: #75746e;
-  --accent: #e2e2de;
-  --accent-hover: #d1d1cc;
-  --accent-fg: #141413;
+  --bg-main: 22 22 21;
+  --bg-sidebar: 17 17 16;
+  --bg-card: 30 30 28;
+  --bg-elevated: 39 39 37;
+  --bg-input: 19 19 18;
+  --border-subtle: 46 46 43;
+  --border-strong: 64 64 60;
+  --text-primary: 242 242 238;
+  --text-secondary: 166 165 159;
+  --text-faint: 117 116 110;
+  --accent: 226 226 222;
+  --accent-hover: 209 209 204;
+  --accent-fg: 20 20 19;
 }
 
 @layer base {
   body {
-    background-color: var(--bg-main);
-    color: var(--text-primary);
+    background-color: rgb(var(--bg-main));
+    color: rgb(var(--text-primary));
     font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
@@ -55,7 +55,7 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--border-strong);
+    background: rgb(var(--border-strong));
     border-radius: 9999px;
   }
 }
@@ -66,28 +66,28 @@
 }
 
 .card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-subtle);
+  background-color: rgb(var(--bg-card));
+  border: 1px solid rgb(var(--border-subtle));
   @apply rounded-2xl transition-colors;
 }
 
 .btn-primary {
-  background-color: var(--accent);
-  color: var(--accent-fg);
+  background-color: rgb(var(--accent));
+  color: rgb(var(--accent-fg));
   @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm;
 }
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+  background-color: rgb(var(--accent-hover));
 }
 
 .btn-secondary {
-  background-color: var(--bg-elevated);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
+  background-color: rgb(var(--bg-elevated));
+  color: rgb(var(--text-primary));
+  border: 1px solid rgb(var(--border-subtle));
   @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed;
 }
 .btn-secondary:hover:not(:disabled) {
-  border-color: var(--border-strong);
+  border-color: rgb(var(--border-strong));
 }
 
 .btn-danger {
@@ -95,8 +95,8 @@
 }
 
 .input {
-  background-color: var(--bg-input);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
+  background-color: rgb(var(--bg-input));
+  color: rgb(var(--text-primary));
+  border: 1px solid rgb(var(--border-subtle));
   @apply w-full rounded-xl px-3.5 py-2 text-sm placeholder:text-claude-faint focus:outline-none focus:border-claude-accent focus:ring-2 focus:ring-claude-accent/20 transition;
 }
