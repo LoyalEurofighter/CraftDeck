@@ -183,7 +183,7 @@ export default function PluginStoreTab({ server, mode = 'plugin' }) {
             onClick={() => setView('store')}
             className={`px-4 py-1.5 rounded-lg text-sm font-medium transition ${
               view === 'store'
-                ? 'bg-claude-accent text-white shadow-sm'
+                ? 'bg-claude-accent text-claude-accentFg shadow-sm'
                 : 'text-claude-muted hover:text-claude-text'
             }`}
           >
@@ -196,7 +196,7 @@ export default function PluginStoreTab({ server, mode = 'plugin' }) {
             }}
             className={`px-4 py-1.5 rounded-lg text-sm font-medium transition ${
               view === 'installed'
-                ? 'bg-claude-accent text-white shadow-sm'
+                ? 'bg-claude-accent text-claude-accentFg shadow-sm'
                 : 'text-claude-muted hover:text-claude-text'
             }`}
           >

@@ -7,6 +7,7 @@ import {
   Terminal,
   Package,
   Puzzle,
+  FileCode2,
   Archive,
   FolderOpen,
   Sliders,
@@ -16,6 +17,7 @@ import {
 import { api } from '../api.js';
 import ConsoleTab from './ConsoleTab.jsx';
 import PluginStoreTab from './PluginStoreTab.jsx';
+import PluginConfigsTab from './PluginConfigsTab.jsx';
 import BackupsTab from './BackupsTab.jsx';
 import FilesTab from './FilesTab.jsx';
 import PropertiesTab from './PropertiesTab.jsx';
@@ -26,6 +28,7 @@ const TABS = [
   { id: 'console', label: 'Console', icon: Terminal },
   { id: 'plugins', label: 'Plugin Store', icon: Package },
   { id: 'mods', label: 'Mod Store', icon: Puzzle },
+  { id: 'configs', label: 'Plugin Configs', icon: FileCode2 },
   { id: 'backups', label: 'Backups', icon: Archive },
   { id: 'files', label: 'Files', icon: FolderOpen },
   { id: 'properties', label: 'Properties', icon: Sliders },
@@ -138,7 +141,7 @@ export default function ServerDetail({
               onClick={() => setActiveTab(t.id)}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium shrink-0 transition ${
                 active
-                  ? 'bg-claude-accent text-white shadow-sm'
+                  ? 'bg-claude-accent text-claude-accentFg shadow-sm'
                   : 'bg-claude-card text-claude-muted hover:text-claude-text border border-claude-border'
               }`}
             >
@@ -155,6 +158,7 @@ export default function ServerDetail({
       )}
       {activeTab === 'plugins' && <PluginStoreTab server={server} mode="plugin" />}
       {activeTab === 'mods' && <PluginStoreTab server={server} mode="mod" />}
+      {activeTab === 'configs' && <PluginConfigsTab server={server} />}
       {activeTab === 'backups' && (
         <BackupsTab server={server} onServerUpdated={onRefresh} />
       )}

@@ -3,11 +3,11 @@ import { Send, Trash2, Cpu, MemoryStick, Users } from 'lucide-react';
 import { api, formatBytes } from '../api.js';
 
 function colorizeLine(line) {
-  if (line.startsWith('[CraftDeck]')) return 'text-[#d97757]';
+  if (line.startsWith('[CraftDeck]')) return 'text-[#e2e2de] font-medium';
   if (line.startsWith('> ')) return 'text-sky-300 font-semibold';
   if (/ERROR|STDERR|Exception|FATAL/i.test(line)) return 'text-rose-400';
   if (/WARN/i.test(line)) return 'text-amber-300';
-  return 'text-[#e8e5dc]';
+  return 'text-[#d4d3ce]';
 }
 
 export default function ConsoleTab({ server, logs, onClearLogs }) {

@@ -62,6 +62,7 @@ import {
   readServerProperties,
   writeServerProperties,
   getUploadTargetPath,
+  listPluginConfigs,
 } from './fileManager.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -508,7 +509,17 @@ app.delete(
   })
 );
 
-// --- Files & server.properties ---
+// --- Files, Plugin Configs & server.properties ---
+app.get(
+  '/api/servers/:id/plugin-configs',
+  authMiddleware,
+  wrap(async (req, res) => {
+    const server = store.getServer(req.params.id);
+    if (!server) return res.status(404).json({ error: 'Server not found' });
+    res.json(listPluginConfigs(server.dir));
+  })
+);
+
 app.get(
   '/api/servers/:id/files',
   authMiddleware,

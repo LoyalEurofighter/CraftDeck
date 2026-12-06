@@ -119,3 +119,156 @@ export function getUploadTargetPath(serverDir, relDir, filename) {
   const safeName = path.basename(filename);
   return resolveServerPath(serverDir, path.join(relDir || '', safeName));
 }
+
+const CONFIG_EXTENSIONS = new Set([
+  '.yml',
+  '.yaml',
+  '.json',
+  '.toml',
+  '.properties',
+  '.conf',
+  '.cfg',
+  '.ini',
+  '.txt',
+]);
+
+function collectConfigFiles(rootDir, serverDir, maxDepth = 4, depth = 0, out = []) {
+  if (depth > maxDepth || !fs.existsSync(rootDir)) return out;
+  let entries;
+  try {
+    entries = fs.readdirSync(rootDir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const e of entries) {
+    if (e.name.startsWith('.')) continue;
+    const full = path.join(rootDir, e.name);
+    if (e.isDirectory()) {
+      collectConfigFiles(full, serverDir, maxDepth, depth + 1, out);
+    } else if (e.isFile()) {
+      const ext = path.extname(e.name).toLowerCase();
+      if (!CONFIG_EXTENSIONS.has(ext)) continue;
+      try {
+        const stat = fs.statSync(full);
+        if (stat.size > 2 * 1024 * 1024) continue;
+        out.push({
+          name: e.name,
+          relPath: path.relative(serverDir, full).split(path.sep).join('/'),
+          subPath: path.relative(rootDir, full).split(path.sep).join('/'),
+          size: stat.size,
+          modifiedAt: stat.mtime.toISOString(),
+        });
+      } catch {
+        // ignore unreadable file
+      }
+    }
+  }
+  return out;
+}
+
+export function listPluginConfigs(serverDir) {
+  const groups = [];
+
+  // 1. Scan plugins/<PluginName>/...
+  const pluginsDir = path.join(serverDir, 'plugins');
+  if (fs.existsSync(pluginsDir)) {
+    const entries = fs.readdirSync(pluginsDir, { withFileTypes: true });
+    for (const e of entries) {
+      if (!e.isDirectory() || e.name.startsWith('.')) continue;
+      const pluginFolder = path.join(pluginsDir, e.name);
+      const files = collectConfigFiles(pluginFolder, serverDir, 3);
+      if (files.length > 0) {
+        files.sort((a, b) => a.relPath.localeCompare(b.relPath));
+        groups.push({
+          name: e.name,
+          source: 'plugins',
+          files,
+        });
+      }
+    }
+  }
+
+  // 2. Scan config/ (Fabric / Forge / NeoForge mod configs + Paper/Purpur root config/)
+  const configDir = path.join(serverDir, 'config');
+  if (fs.existsSync(configDir)) {
+    const entries = fs.readdirSync(configDir, { withFileTypes: true });
+    const rootFiles = [];
+    for (const e of entries) {
+      if (e.name.startsWith('.')) continue;
+      const full = path.join(configDir, e.name);
+      if (e.isDirectory()) {
+        const files = collectConfigFiles(full, serverDir, 3);
+        if (files.length > 0) {
+          files.sort((a, b) => a.relPath.localeCompare(b.relPath));
+          groups.push({
+            name: e.name,
+            source: 'config',
+            files,
+          });
+        }
+      } else if (e.isFile()) {
+        const ext = path.extname(e.name).toLowerCase();
+        if (CONFIG_EXTENSIONS.has(ext)) {
+          try {
+            const stat = fs.statSync(full);
+            if (stat.size <= 2 * 1024 * 1024) {
+              rootFiles.push({
+                name: e.name,
+                relPath: path.relative(serverDir, full).split(path.sep).join('/'),
+                subPath: e.name,
+                size: stat.size,
+                modifiedAt: stat.mtime.toISOString(),
+              });
+            }
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }
+    if (rootFiles.length > 0) {
+      rootFiles.sort((a, b) => a.name.localeCompare(b.name));
+      groups.push({
+        name: 'Server & Mod Configs (/config)',
+        source: 'config',
+        files: rootFiles,
+      });
+    }
+  }
+
+  // 3. Root server YAML configs (bukkit.yml, spigot.yml, purpur.yml, etc.)
+  const rootConfigs = ['bukkit.yml', 'spigot.yml', 'purpur.yml', 'paper.yml', 'commands.yml', 'permissions.yml', 'velocity.toml'];
+  const foundRoot = [];
+  for (const fname of rootConfigs) {
+    const full = path.join(serverDir, fname);
+    if (fs.existsSync(full)) {
+      try {
+        const stat = fs.statSync(full);
+        foundRoot.push({
+          name: fname,
+          relPath: fname,
+          subPath: fname,
+          size: stat.size,
+          modifiedAt: stat.mtime.toISOString(),
+        });
+      } catch {
+        // ignore
+      }
+    }
+  }
+  if (foundRoot.length > 0) {
+    groups.unshift({
+      name: 'Core Server Configs',
+      source: 'root',
+      files: foundRoot,
+    });
+  }
+
+  groups.sort((a, b) => {
+    if (a.source === 'root' && b.source !== 'root') return -1;
+    if (b.source === 'root' && a.source !== 'root') return 1;
+    return a.name.localeCompare(b.name);
+  });
+
+  return { groups };
+}

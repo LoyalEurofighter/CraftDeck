@@ -3,31 +3,37 @@
 @tailwind utilities;
 
 :root {
-  /* Claude warm parchment light theme */
-  --bg-main: #faf9f5;
-  --bg-sidebar: #f3f1e9;
+  /* Light mode: refined warm parchment + monochrome charcoal accent */
+  --bg-main: #f4f3ef;
+  --bg-sidebar: #eceae4;
   --bg-card: #ffffff;
-  --bg-elevated: #f5f3ec;
+  --bg-elevated: #eceae4;
   --bg-input: #ffffff;
-  --border-subtle: #e6e2d6;
-  --border-strong: #d4cfc0;
-  --text-primary: #1a1917;
-  --text-secondary: #5e5c56;
-  --text-faint: #8e8a80;
+  --border-subtle: #dfddd6;
+  --border-strong: #c9c6bd;
+  --text-primary: #171716;
+  --text-secondary: #5c5b57;
+  --text-faint: #8c8a84;
+  --accent: #2c2c2a;
+  --accent-hover: #1c1c1b;
+  --accent-fg: #f7f7f5;
 }
 
 .dark {
-  /* Claude warm charcoal dark theme */
-  --bg-main: #1f1e1c;
-  --bg-sidebar: #181715;
-  --bg-card: #282623;
-  --bg-elevated: #312f2b;
-  --bg-input: #1b1a18;
-  --border-subtle: #383530;
-  --border-strong: #4a4640;
-  --text-primary: #f4f2ec;
-  --text-secondary: #aca89e;
-  --text-faint: #7b776e;
+  /* Dark mode: slightly deeper charcoal background + crisp greyish-white accent */
+  --bg-main: #161615;
+  --bg-sidebar: #111110;
+  --bg-card: #1e1e1c;
+  --bg-elevated: #272725;
+  --bg-input: #131312;
+  --border-subtle: #2e2e2b;
+  --border-strong: #40403c;
+  --text-primary: #f2f2ee;
+  --text-secondary: #a6a59f;
+  --text-faint: #75746e;
+  --accent: #e2e2de;
+  --accent-hover: #d1d1cc;
+  --accent-fg: #141413;
 }
 
 @layer base {
@@ -38,7 +44,7 @@
   }
 
   ::selection {
-    background-color: rgba(217, 119, 87, 0.25);
+    background-color: rgba(226, 226, 222, 0.22);
   }
 
   ::-webkit-scrollbar {
@@ -66,12 +72,12 @@
 }
 
 .btn-primary {
-  background-color: #d97757;
-  color: #ffffff;
+  background-color: var(--accent);
+  color: var(--accent-fg);
   @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm;
 }
 .btn-primary:hover:not(:disabled) {
-  background-color: #c76443;
+  background-color: var(--accent-hover);
 }
 
 .btn-secondary {
