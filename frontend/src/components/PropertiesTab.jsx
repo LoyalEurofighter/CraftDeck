@@ -62,8 +62,8 @@ export default function PropertiesTab({ server }) {
     <form onSubmit={handleSave} className="card p-6 space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-semibold">server.properties</h3>
-          <p className="text-xs text-slate-400">
+          <h3 className="text-lg font-medium heading-serif text-claude-text">server.properties</h3>
+          <p className="text-xs text-claude-muted">
             Restart the server after saving changes to apply them.
           </p>
         </div>
@@ -74,7 +74,7 @@ export default function PropertiesTab({ server }) {
       </div>
 
       {saved && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
           Properties saved! Restart the server for changes to take effect.
         </div>
@@ -87,23 +87,23 @@ export default function PropertiesTab({ server }) {
             return (
               <label
                 key={f.key}
-                className="flex items-center justify-between p-3.5 rounded-xl bg-surface-950 border border-slate-800 cursor-pointer"
+                className="flex items-center justify-between p-3.5 rounded-xl bg-claude-elevated border border-claude-border cursor-pointer"
               >
-                <span className="text-sm text-slate-200">{f.label}</span>
+                <span className="text-sm text-claude-text">{f.label}</span>
                 <input
                   type="checkbox"
                   checked={val === 'true'}
                   onChange={(e) =>
                     setProps({ ...props, [f.key]: e.target.checked ? 'true' : 'false' })
                   }
-                  className="w-4 h-4 accent-emerald-500"
+                  className="w-4 h-4 accent-claude-accent"
                 />
               </label>
             );
           }
           return (
             <div key={f.key}>
-              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+              <label className="block text-xs font-medium text-claude-muted mb-1.5">
                 {f.label}
               </label>
               {f.type === 'select' ? (

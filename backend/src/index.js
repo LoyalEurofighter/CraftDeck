@@ -26,16 +26,21 @@ import {
 } from './auth.js';
 import { getHostStats } from './sysStats.js';
 import { ServerManager } from './serverManager.js';
-import { getAvailableVersions, downloadServerJar } from './jarDownloader.js';
+import {
+  SERVER_PLATFORMS,
+  getAvailableVersions,
+  downloadServerJar,
+} from './jarDownloader.js';
 import {
   searchModrinth,
   searchHangar,
-  installPluginFromModrinth,
-  installPluginFromHangar,
+  installFromModrinth,
+  installFromHangar,
   listInstalledAddons,
   toggleAddon,
   deleteAddon,
 } from './pluginStore.js';
+import { checkUpdateStatus, triggerHostUpdate } from './updater.js';
 import {
   browseBackupFolders,
   createBackupFolder,
@@ -184,12 +189,34 @@ app.post(
   })
 );
 
-// --- Minecraft Versions ---
+// --- Auto-Updater ---
+app.get(
+  '/api/system/update-status',
+  authMiddleware,
+  wrap(async (req, res) => {
+    res.json(await checkUpdateStatus());
+  })
+);
+
+app.post(
+  '/api/system/update-trigger',
+  authMiddleware,
+  wrap(async (req, res) => {
+    res.json(triggerHostUpdate());
+  })
+);
+
+// --- Minecraft Platforms & Versions ---
+app.get('/api/platforms', authMiddleware, (req, res) => {
+  res.json({ platforms: SERVER_PLATFORMS });
+});
+
 app.get(
   '/api/versions/:type',
   authMiddleware,
   wrap(async (req, res) => {
-    const versions = await getAvailableVersions(req.params.type);
+    const includeSnapshots = req.query.snapshots === 'true';
+    const versions = await getAvailableVersions(req.params.type, includeSnapshots);
     res.json({ versions });
   })
 );
@@ -340,19 +367,21 @@ app.post(
   })
 );
 
-// --- Plugin / Mod Store ---
+// --- Plugin & Mod Store ---
 app.get(
   '/api/servers/:id/plugins/search',
   authMiddleware,
   wrap(async (req, res) => {
     const server = store.getServer(req.params.id);
     if (!server) return res.status(404).json({ error: 'Server not found' });
-    const source = req.query.source === 'hangar' ? 'hangar' : 'modrinth';
+    const mode = req.query.mode === 'mod' ? 'mod' : 'plugin';
+    const source = mode === 'plugin' && req.query.source === 'hangar' ? 'hangar' : 'modrinth';
     const query = String(req.query.q || '');
     const version = String(req.query.version || '');
     const category = String(req.query.category || '');
+    const loader = String(req.query.loader || '');
     const offset = Number(req.query.offset || 0);
-    const limit = Number(req.query.limit || 20);
+    const limit = Number(req.query.limit || 24);
 
     const results =
       source === 'hangar'
@@ -360,7 +389,8 @@ app.get(
         : await searchModrinth({
             query,
             version,
-            serverType: server.type,
+            mode,
+            loader,
             category,
             offset,
             limit,
@@ -375,7 +405,8 @@ app.get(
   wrap(async (req, res) => {
     const server = store.getServer(req.params.id);
     if (!server) return res.status(404).json({ error: 'Server not found' });
-    res.json(listInstalledAddons(server));
+    const mode = req.query.mode === 'mod' ? 'mod' : 'plugin';
+    res.json(listInstalledAddons(server, mode));
   })
 );
 
@@ -385,11 +416,11 @@ app.post(
   wrap(async (req, res) => {
     const server = store.getServer(req.params.id);
     if (!server) return res.status(404).json({ error: 'Server not found' });
-    const { source = 'modrinth', projectId, mcVersion } = req.body;
+    const { source = 'modrinth', projectId, mcVersion, mode = 'plugin', loader = '' } = req.body;
     const installed =
       source === 'hangar'
-        ? await installPluginFromHangar(server, projectId)
-        : await installPluginFromModrinth(server, projectId, mcVersion);
+        ? await installFromHangar(server, projectId)
+        : await installFromModrinth(server, projectId, { mcVersion, mode, loader });
     res.json({ installed });
   })
 );
@@ -400,7 +431,8 @@ app.post(
   wrap(async (req, res) => {
     const server = store.getServer(req.params.id);
     if (!server) return res.status(404).json({ error: 'Server not found' });
-    const result = toggleAddon(server, req.body.filename);
+    const mode = req.body.mode === 'mod' ? 'mod' : 'plugin';
+    const result = toggleAddon(server, req.body.filename, mode);
     res.json(result);
   })
 );
@@ -411,7 +443,8 @@ app.delete(
   wrap(async (req, res) => {
     const server = store.getServer(req.params.id);
     if (!server) return res.status(404).json({ error: 'Server not found' });
-    deleteAddon(server, req.params.filename);
+    const mode = req.query.mode === 'mod' ? 'mod' : 'plugin';
+    deleteAddon(server, req.params.filename, mode);
     res.json({ ok: true });
   })
 );

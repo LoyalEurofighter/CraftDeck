@@ -53,7 +53,7 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
         method: 'POST',
         body: { type: newType, version: newVersion },
       });
-      setNotice(`Downloaded ${newType} ${newVersion} server.jar!`);
+      setNotice(`Downloaded ${newType} ${newVersion} server JAR!`);
       onUpdated();
     } catch (err) {
       alert(err.message);
@@ -80,7 +80,7 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
   return (
     <div className="space-y-5">
       {notice && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
           {notice}
         </div>
@@ -89,8 +89,8 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
       <form onSubmit={handleSave} className="card p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-semibold">Server Configuration</h3>
-            <p className="text-xs text-slate-400 font-mono mt-0.5">{server.dir}</p>
+            <h3 className="text-lg font-medium heading-serif text-claude-text">Server Configuration</h3>
+            <p className="text-xs text-claude-faint font-mono mt-0.5">{server.dir}</p>
           </div>
           <button type="submit" disabled={saving} className="btn-primary">
             <Save className="w-4 h-4" />
@@ -100,27 +100,27 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">Display Name</label>
+            <label className="block text-xs text-claude-muted mb-1.5">Display Name</label>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">Server Port</label>
+            <label className="block text-xs text-claude-muted mb-1.5">Server Port</label>
             <input type="number" className="input" value={port} onChange={(e) => setPort(e.target.value)} />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">Min RAM (MB)</label>
+            <label className="block text-xs text-claude-muted mb-1.5">Min RAM (MB)</label>
             <input type="number" step={256} className="input" value={minRamMb} onChange={(e) => setMinRamMb(e.target.value)} />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">Max RAM (MB)</label>
+            <label className="block text-xs text-claude-muted mb-1.5">Max RAM (MB)</label>
             <input type="number" step={256} className="input" value={maxRamMb} onChange={(e) => setMaxRamMb(e.target.value)} />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">Server JAR Filename</label>
+            <label className="block text-xs text-claude-muted mb-1.5">Server JAR Filename</label>
             <input className="input font-mono text-xs" value={jarFile} onChange={(e) => setJarFile(e.target.value)} />
           </div>
           <div>
-            <label className="block text-xs text-slate-400 mb-1.5">Extra JVM Flags</label>
+            <label className="block text-xs text-claude-muted mb-1.5">Extra JVM Flags</label>
             <input
               className="input font-mono text-xs"
               value={extraJvmArgs}
@@ -130,13 +130,13 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-6 pt-2 text-sm text-slate-300">
+        <div className="flex flex-wrap gap-6 pt-2 text-sm text-claude-muted">
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={aikarFlags}
               onChange={(e) => setAikarFlags(e.target.checked)}
-              className="accent-emerald-500"
+              className="accent-claude-accent"
             />
             Use Aikar&apos;s GC Flags
           </label>
@@ -145,27 +145,31 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
               type="checkbox"
               checked={autoStart}
               onChange={(e) => setAutoStart(e.target.checked)}
-              className="accent-emerald-500"
+              className="accent-claude-accent"
             />
             Auto-start server when CraftDeck boots
           </label>
         </div>
       </form>
 
-      {/* Change Software / Re-download JAR */}
       <form onSubmit={handleReinstall} className="card p-6 space-y-4">
         <div>
-          <h3 className="font-semibold">Switch / Update Server Software</h3>
-          <p className="text-xs text-slate-400">
-            Download a fresh server.jar (e.g. switch Vanilla → Paper or upgrade Minecraft version). World files are kept intact.
+          <h3 className="text-lg font-medium heading-serif text-claude-text">Switch / Update Server Software</h3>
+          <p className="text-xs text-claude-muted">
+            Download a fresh server JAR (switch between Paper, Purpur, Folia, Fabric, NeoForge, Forge, Quilt, Vanilla, or Velocity). World files are kept intact.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <select className="input" value={newType} onChange={(e) => setNewType(e.target.value)}>
             <option value="paper">Paper</option>
             <option value="purpur">Purpur</option>
+            <option value="folia">Folia</option>
+            <option value="velocity">Velocity</option>
             <option value="vanilla">Vanilla</option>
             <option value="fabric">Fabric</option>
+            <option value="neoforge">NeoForge</option>
+            <option value="forge">Forge</option>
+            <option value="quilt">Quilt</option>
           </select>
           <input
             className="input"
@@ -180,9 +184,8 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
         </div>
       </form>
 
-      {/* Danger Zone */}
       <div className="card p-6 border-rose-500/30 space-y-3">
-        <h3 className="font-semibold text-rose-300">Danger Zone</h3>
+        <h3 className="text-lg font-medium heading-serif text-rose-500">Danger Zone</h3>
         <div className="flex flex-wrap gap-3">
           <button onClick={() => handleDelete(false)} className="btn-secondary text-xs">
             Remove from Panel (Keep Files)

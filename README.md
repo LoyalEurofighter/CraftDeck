@@ -1,55 +1,38 @@
 # CraftDeck — Modern Docker Minecraft Server Panel
 
-A clean, fast, Docker-based Minecraft server controller built as a modern alternative to Crafty Controller.
+A calm, fast, Claude-inspired Minecraft server controller built in Docker as a better alternative to Crafty Controller.
 
 ## Highlights
 
-- **Home Folder Storage (never `/root` or `/var`)**: All server files are stored in `~/minecraft/servers` and owned by your Linux user (`PUID`/`PGID`), not `root`.
-- **Built-in Plugin & Mod Store**: Search and 1-click install plugins directly from **Modrinth** and **Hangar (PaperMC)** (or Fabric mods), plus toggle enable/disable and delete installed JARs.
-- **Easy Backups with Choosable Folder**: Visually browse your home folder (and create new folders) right from the UI to choose where backups are saved — globally or per server. Supports 1-click live backups, cron schedules, retention limits, download, and restore.
-- **Clean, Fast Navigation**: Direct sidebar server switcher, live WebSocket console, visual `server.properties` editor, file manager with inline editor, and player controls.
-- **Reachable on Port 4040**: Default panel port is `4040` (configurable via `PANEL_PORT`).
+- **Claude-Inspired Design**: Warm parchment light mode & warm charcoal dark mode (toggle in sidebar), editorial serif headings, terracotta accents, and clean uncluttered navigation.
+- **10 Server Platforms & Full Version Lists**: Auto-download **Paper**, **Purpur**, **Folia**, **Velocity**, **Vanilla** (with optional snapshots), **Fabric**, **NeoForge**, **Forge**, **Quilt**, or bring a **Custom JAR**, with a searchable version picker.
+- **Dedicated Plugin Store & Mod Store**:
+  - **Plugin Store**: Search & 1-click install from **Modrinth** and **Hangar (PaperMC)** into `/plugins`.
+  - **Mod Store**: Search & 1-click install **Fabric, NeoForge, Forge, and Quilt** mods from **Modrinth** into `/mods`, with loader & category filters.
+- **Home-Folder Storage (never `/root` or `/var`)**: Servers live in `~/minecraft/servers` owned by your host user (`PUID`/`PGID`).
+- **Easy Backups with Choosable Folder**: Visually browse your home folder (and create new folders) right from the UI to pick where backups are saved — globally or per server.
+- **Automatic GitHub Auto-Updater**: Once deployed, `deploy.sh` installs a lightweight cron job (`update.sh`) that checks GitHub every 5 minutes (and also supports 1-click **"Update Now"** from **Settings & Updates** in the UI). Just `git push` and your server updates itself!
 
-## Quick Deploy via SSH (One Command)
+## First-Time Setup on Your Server
 
-From your local computer, run:
-
-```bash
-chmod +x deploy.sh
-./deploy.sh user@your-server-ip
-```
-
-This automatically:
-1. Copies CraftDeck to `~/craftdeck` on your remote server.
-2. Creates `~/minecraft/servers`, `~/minecraft/backups`, and `~/minecraft/data` owned by your user.
-3. Generates `.env` with your remote `UID`, `GID`, and `$HOME`.
-4. Builds and starts the Docker container on **port 4040**.
-
-Then open `http://<your-server-ip>:4040` in your browser and create your admin account!
-
-## Manual Deployment on the Server
-
-If you are already SSH'd into your server:
+SSH into your server, clone your repo, and run `./deploy.sh` **once**:
 
 ```bash
-git clone <your-repo> ~/craftdeck   # or copy the craftdeck folder
+git clone git@github.com:loyaleurofighter/craftdeck.git ~/craftdeck
 cd ~/craftdeck
-chmod +x deploy.sh
 ./deploy.sh
 ```
 
-Or manually with Docker Compose:
+Then open `http://<your-server-ip>:4040` and create your admin account.
 
-```bash
-cp .env.example .env
-# Edit .env with your HOST_HOME, PUID (`id -u`), PGID (`id -g`), and PANEL_PORT=4040
-mkdir -p ~/minecraft/servers ~/minecraft/backups ~/minecraft/data
-docker compose up -d --build
-```
+## How Auto-Updates Work
+
+After running `./deploy.sh` once on your server:
+- A cron job runs `~/craftdeck/update.sh` every 5 minutes.
+- Whenever you push new commits to `main` on GitHub, your server automatically pulls, rebuilds the Docker container, and cleans up old images.
+- You can also click **Update Now** in **Settings & Updates** inside the web panel to trigger an immediate pull & rebuild on the next check.
 
 ## Firewall Note
-
-Make sure port `4040` (web panel) and `25565` (Minecraft) are open if you use `ufw`:
 
 ```bash
 sudo ufw allow 4040/tcp

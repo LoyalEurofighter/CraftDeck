@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Boxes, Lock, User, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Sparkles, Lock, User, ArrowRight, ShieldCheck } from 'lucide-react';
 import { api, setToken } from '../api.js';
 
 export default function AuthScreen({ needsSetup, panelName, onAuthenticated }) {
@@ -33,34 +33,36 @@ export default function AuthScreen({ needsSetup, panelName, onAuthenticated }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_rgba(16,185,129,0.12),_transparent_55%)]">
-      <div className="w-full max-w-md card p-8 shadow-2xl shadow-black/50">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <Boxes className="w-6 h-6" />
+    <div className="min-h-screen flex items-center justify-center p-6 bg-claude-bg">
+      <div className="w-full max-w-md card p-9 shadow-xl shadow-black/5">
+        <div className="text-center mb-7">
+          <div className="w-12 h-12 rounded-2xl bg-claude-accent/15 text-claude-accent flex items-center justify-center mx-auto mb-4">
+            <Sparkles className="w-6 h-6" />
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">{panelName || 'CraftDeck'}</h1>
-            <p className="text-xs text-slate-400">
-              {needsSetup ? 'First-time admin setup' : 'Sign in to your server panel'}
-            </p>
-          </div>
+          <h1 className="text-3xl font-medium heading-serif text-claude-text">
+            {panelName || 'CraftDeck'}
+          </h1>
+          <p className="text-sm text-claude-muted mt-1.5">
+            {needsSetup
+              ? 'Create your administrator account to get started'
+              : 'Welcome back — sign in to manage your worlds'}
+          </p>
         </div>
 
         {needsSetup && (
-          <div className="mb-5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-start gap-2.5">
-            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="mb-5 p-3.5 rounded-xl bg-claude-accent/10 border border-claude-accent/25 text-claude-text text-xs flex items-start gap-2.5">
+            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-claude-accent" />
             <span>
-              Create your administrator account to lock down CraftDeck. All servers are stored safely inside your home folder.
+              All Minecraft servers and backups are stored cleanly in your home folder — never in /root.
             </span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Username</label>
+            <label className="block text-xs font-medium text-claude-muted mb-1.5">Username</label>
             <div className="relative">
-              <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-2.5" />
+              <User className="w-4 h-4 text-claude-faint absolute left-3.5 top-2.5" />
               <input
                 className="input pl-10"
                 value={username}
@@ -73,9 +75,9 @@ export default function AuthScreen({ needsSetup, panelName, onAuthenticated }) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Password</label>
+            <label className="block text-xs font-medium text-claude-muted mb-1.5">Password</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-2.5" />
+              <Lock className="w-4 h-4 text-claude-faint absolute left-3.5 top-2.5" />
               <input
                 type="password"
                 className="input pl-10"
@@ -90,11 +92,11 @@ export default function AuthScreen({ needsSetup, panelName, onAuthenticated }) {
 
           {needsSetup && (
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1.5">
+              <label className="block text-xs font-medium text-claude-muted mb-1.5">
                 Confirm Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-2.5" />
+                <Lock className="w-4 h-4 text-claude-faint absolute left-3.5 top-2.5" />
                 <input
                   type="password"
                   className="input pl-10"
@@ -109,17 +111,17 @@ export default function AuthScreen({ needsSetup, panelName, onAuthenticated }) {
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs">
               {error}
             </div>
           )}
 
-          <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
+          <button type="submit" disabled={loading} className="btn-primary w-full py-2.5 mt-2">
             {loading
               ? 'Please wait...'
               : needsSetup
               ? 'Create Admin Account'
-              : 'Sign In'}
+              : 'Continue'}
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>

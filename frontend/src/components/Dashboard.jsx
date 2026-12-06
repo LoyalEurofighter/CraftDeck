@@ -12,21 +12,24 @@ import {
 } from 'lucide-react';
 import { api, formatBytes } from '../api.js';
 
-function Meter({ label, value, sub, icon: Icon, color = 'bg-emerald-500' }) {
+function Meter({ label, value, sub, icon: Icon }) {
   const pct = Math.min(100, Math.max(0, Number(value) || 0));
   return (
     <div className="card p-5">
       <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2.5 text-sm text-slate-300 font-medium">
-          <Icon className="w-4 h-4 text-emerald-400" />
+        <div className="flex items-center gap-2 text-xs font-medium text-claude-muted">
+          <Icon className="w-4 h-4 text-claude-accent" />
           {label}
         </div>
-        <span className="text-lg font-bold tabular-nums">{pct.toFixed(1)}%</span>
+        <span className="text-lg font-medium tabular-nums text-claude-text">{pct.toFixed(1)}%</span>
       </div>
-      <div className="h-2 rounded-full bg-surface-950 overflow-hidden">
-        <div className={`h-full rounded-full transition-all duration-500 ${color}`} style={{ width: `${pct}%` }} />
+      <div className="h-1.5 rounded-full bg-claude-elevated overflow-hidden">
+        <div
+          className="h-full rounded-full bg-claude-accent transition-all duration-500"
+          style={{ width: `${pct}%` }}
+        />
       </div>
-      {sub && <div className="mt-2 text-xs text-slate-400">{sub}</div>}
+      {sub && <div className="mt-2.5 text-xs text-claude-faint">{sub}</div>}
     </div>
   );
 }
@@ -52,12 +55,14 @@ export default function Dashboard({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-slate-400">
-            Host overview and quick controls for all Minecraft servers
+          <h1 className="text-4xl font-medium heading-serif text-claude-text">
+            Your Minecraft Worlds
+          </h1>
+          <p className="text-sm text-claude-muted mt-1.5">
+            Calm, fast control over your servers, mods, plugins, and home-folder backups.
           </p>
         </div>
         <button onClick={onOpenCreate} className="btn-primary">
@@ -78,7 +83,6 @@ export default function Dashboard({
           label="Host Memory"
           icon={MemoryStick}
           value={hostStats?.memory?.percent}
-          color="bg-sky-500"
           sub={
             hostStats
               ? `${formatBytes(hostStats.memory.used)} / ${formatBytes(hostStats.memory.total)}`
@@ -86,10 +90,9 @@ export default function Dashboard({
           }
         />
         <Meter
-          label="Storage (Home)"
+          label="Home Storage"
           icon={HardDrive}
           value={hostStats?.disk?.percent}
-          color="bg-violet-500"
           sub={
             hostStats
               ? `${formatBytes(hostStats.disk.used)} / ${formatBytes(hostStats.disk.total)} used`
@@ -98,32 +101,34 @@ export default function Dashboard({
         />
       </div>
 
-      {/* Home Folder Storage Info */}
+      {/* Home Folder Banner */}
       {hostStats?.paths && (
-        <div className="card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+        <div className="card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-claude-muted">
           <div className="flex items-center gap-2.5">
-            <FolderHeart className="w-4 h-4 text-emerald-400 shrink-0" />
+            <FolderHeart className="w-4 h-4 text-claude-accent shrink-0" />
             <span>
-              Servers stored in your home folder:{' '}
-              <code className="text-emerald-300 bg-surface-950 px-2 py-0.5 rounded-md">
+              Servers live in your home folder:{' '}
+              <code className="text-claude-text bg-claude-elevated px-2 py-0.5 rounded-md">
                 {hostStats.paths.hostServersDisplay}
               </code>
             </span>
           </div>
-          <span className="text-slate-500">Not stored in /root or /var</span>
+          <span className="text-claude-faint">Owned by your user · Never in /root</span>
         </div>
       )}
 
       {/* Server Cards */}
       <div>
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3">
-          Your Servers
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-claude-faint mb-3">
+          Servers ({servers.length})
         </h2>
         {servers.length === 0 ? (
-          <div className="card p-12 text-center">
-            <p className="text-slate-300 font-medium mb-1">No Minecraft servers yet</p>
-            <p className="text-xs text-slate-500 mb-5">
-              Create your first Paper, Purpur, Vanilla, or Fabric server in seconds.
+          <div className="card p-14 text-center">
+            <p className="text-xl heading-serif text-claude-text mb-1.5">
+              Ready to launch your first server?
+            </p>
+            <p className="text-sm text-claude-muted mb-6 max-w-md mx-auto">
+              Choose Paper, Purpur, Folia, Fabric, NeoForge, Forge, Quilt, or Vanilla — with 1-click plugins and mods.
             </p>
             <button onClick={onOpenCreate} className="btn-primary">
               <Plus className="w-4 h-4" />
@@ -139,27 +144,27 @@ export default function Dashboard({
                 <div
                   key={srv.id}
                   onClick={() => onSelectServer(srv.id)}
-                  className="card p-5 hover:border-emerald-500/40 cursor-pointer transition group"
+                  className="card p-5 hover:border-claude-accent/60 cursor-pointer transition group"
                 >
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <h3 className="font-bold text-base group-hover:text-emerald-300 transition">
+                        <h3 className="text-lg font-medium heading-serif text-claude-text group-hover:text-claude-accent transition">
                           {srv.name}
                         </h3>
                         <span
-                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full uppercase ${
+                          className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full capitalize ${
                             status === 'running'
-                              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                               : status === 'starting' || status === 'installing'
-                              ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                              : 'bg-slate-800 text-slate-400'
+                              ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                              : 'bg-claude-elevated text-claude-muted'
                           }`}
                         >
                           {status}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-400 mt-1 flex items-center gap-3">
+                      <div className="text-xs text-claude-muted mt-1 flex items-center gap-2.5">
                         <span className="capitalize">{srv.type} {srv.version}</span>
                         <span>·</span>
                         <span>Port {srv.port}</span>
@@ -172,7 +177,7 @@ export default function Dashboard({
                       {!running ? (
                         <button
                           onClick={(e) => handlePower(e, srv.id, 'start')}
-                          className="p-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 transition"
+                          className="p-2 rounded-xl bg-claude-accent/15 hover:bg-claude-accent/25 text-claude-accent transition"
                           title="Start"
                         >
                           <Play className="w-4 h-4" />
@@ -180,7 +185,7 @@ export default function Dashboard({
                       ) : (
                         <button
                           onClick={(e) => handlePower(e, srv.id, 'stop')}
-                          className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 transition"
+                          className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition"
                           title="Stop"
                         >
                           <Square className="w-4 h-4" />
@@ -191,7 +196,7 @@ export default function Dashboard({
                           e.stopPropagation();
                           onSelectServer(srv.id);
                         }}
-                        className="p-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-300 transition"
+                        className="p-2 rounded-xl bg-claude-elevated hover:border-claude-borderStrong text-claude-muted hover:text-claude-text transition"
                         title="Open Console"
                       >
                         <Terminal className="w-4 h-4" />
@@ -199,16 +204,16 @@ export default function Dashboard({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800/70 text-xs">
-                    <div className="flex items-center gap-1.5 text-slate-400">
-                      <Users className="w-3.5 h-3.5 text-emerald-400" />
+                  <div className="grid grid-cols-3 gap-2 pt-3.5 border-t border-claude-border text-xs">
+                    <div className="flex items-center gap-1.5 text-claude-muted">
+                      <Users className="w-3.5 h-3.5 text-claude-accent" />
                       <span>{srv.runtime?.playerCount || 0} online</span>
                     </div>
-                    <div className="text-slate-400">
-                      CPU: <span className="text-slate-200">{(srv.runtime?.cpuPercent || 0).toFixed(1)}%</span>
+                    <div className="text-claude-muted">
+                      CPU: <span className="text-claude-text">{(srv.runtime?.cpuPercent || 0).toFixed(1)}%</span>
                     </div>
-                    <div className="text-slate-400">
-                      RAM: <span className="text-slate-200">{formatBytes(srv.runtime?.memoryBytes || 0)}</span>
+                    <div className="text-claude-muted">
+                      RAM: <span className="text-claude-text">{formatBytes(srv.runtime?.memoryBytes || 0)}</span>
                     </div>
                   </div>
                 </div>

@@ -9,7 +9,10 @@ RUN npm run build
 # Stage 2: Runtime (Java 21 JRE + Node.js 22)
 FROM eclipse-temurin:21-jre-jammy
 
+ARG BUILD_COMMIT=unknown
+ENV BUILD_COMMIT=${BUILD_COMMIT}
 ENV DEBIAN_FRONTEND=noninteractive
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \

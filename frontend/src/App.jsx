@@ -8,15 +8,24 @@ import GlobalSettings from './components/GlobalSettings.jsx';
 import CreateServerModal from './components/CreateServerModal.jsx';
 
 export default function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('craftdeck_theme') || 'dark');
   const [authStatus, setAuthStatus] = useState({ loading: true, needsSetup: false, panelName: 'CraftDeck' });
   const [user, setUser] = useState(null);
   const [servers, setServers] = useState([]);
   const [hostStats, setHostStats] = useState(null);
+  const [updateStatus, setUpdateStatus] = useState(null);
   const [activeView, setActiveView] = useState('dashboard'); // dashboard | server | settings
   const [selectedServerId, setSelectedServerId] = useState(null);
   const [logsByServer, setLogsByServer] = useState({});
   const [showCreate, setShowCreate] = useState(false);
   const wsRef = useRef(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') root.classList.add('dark');
+    else root.classList.remove('dark');
+    localStorage.setItem('craftdeck_theme', theme);
+  }, [theme]);
 
   const checkAuth = useCallback(async () => {
     try {
@@ -62,15 +71,29 @@ export default function App() {
     }
   }, [user]);
 
+  const loadUpdateStatus = useCallback(async () => {
+    if (!user) return;
+    try {
+      const st = await api('/api/system/update-status');
+      setUpdateStatus(st);
+    } catch {
+      // ignore
+    }
+  }, [user]);
+
   useEffect(() => {
     if (!user) return;
     loadServers();
     loadStats();
-    const iv = setInterval(loadStats, 5000);
-    return () => clearInterval(iv);
-  }, [user, loadServers, loadStats]);
+    loadUpdateStatus();
+    const statsIv = setInterval(loadStats, 5000);
+    const updIv = setInterval(loadUpdateStatus, 180000);
+    return () => {
+      clearInterval(statsIv);
+      clearInterval(updIv);
+    };
+  }, [user, loadServers, loadStats, loadUpdateStatus]);
 
-  // Load initial logs when selecting a server
   useEffect(() => {
     if (!user || !selectedServerId) return;
     api(`/api/servers/${selectedServerId}`)
@@ -82,7 +105,6 @@ export default function App() {
       .catch(() => {});
   }, [user, selectedServerId]);
 
-  // WebSocket live connection
   useEffect(() => {
     if (!user) return;
     let alive = true;
@@ -147,7 +169,7 @@ export default function App() {
 
   if (authStatus.loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-slate-400">
+      <div className="min-h-screen flex items-center justify-center text-sm text-claude-muted bg-claude-bg">
         Loading CraftDeck...
       </div>
     );
@@ -169,7 +191,7 @@ export default function App() {
   const selectedServer = servers.find((s) => s.id === selectedServerId) || null;
 
   return (
-    <div className="min-h-screen flex bg-surface-950 text-slate-100">
+    <div className="min-h-screen flex bg-claude-bg text-claude-text">
       <Sidebar
         panelName={authStatus.panelName}
         servers={servers}
@@ -184,9 +206,12 @@ export default function App() {
         onOpenCreate={() => setShowCreate(true)}
         onLogout={handleLogout}
         user={user}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        updateStatus={updateStatus}
       />
 
-      <main className="flex-1 min-w-0 p-6 lg:p-8 max-w-7xl mx-auto w-full">
+      <main className="flex-1 min-w-0 p-7 lg:p-10 max-w-6xl mx-auto w-full">
         {activeView === 'dashboard' && (
           <Dashboard
             hostStats={hostStats}
@@ -218,6 +243,8 @@ export default function App() {
 
         {activeView === 'settings' && (
           <GlobalSettings
+            updateStatus={updateStatus}
+            onRefreshUpdate={loadUpdateStatus}
             onSettingsChanged={(s) => {
               if (s.panelName) {
                 setAuthStatus((prev) => ({ ...prev, panelName: s.panelName }));

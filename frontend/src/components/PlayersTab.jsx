@@ -24,8 +24,8 @@ export default function PlayersTab({ server }) {
   return (
     <div className="space-y-4">
       <div className="card p-5 space-y-3">
-        <div className="font-semibold text-sm flex items-center gap-2">
-          <UserPlus className="w-4 h-4 text-emerald-400" />
+        <div className="font-semibold text-sm text-claude-text flex items-center gap-2">
+          <UserPlus className="w-4 h-4 text-claude-accent" />
           Quick Player Action
         </div>
         <div className="flex flex-wrap gap-2">
@@ -41,7 +41,7 @@ export default function PlayersTab({ server }) {
             onClick={() => runCmd(`op ${targetName.trim()}`)}
             className="btn-secondary text-xs"
           >
-            <Shield className="w-3.5 h-3.5 text-emerald-400" />
+            <Shield className="w-3.5 h-3.5 text-claude-accent" />
             OP
           </button>
           <button
@@ -63,7 +63,7 @@ export default function PlayersTab({ server }) {
             onClick={() => runCmd(`kick ${targetName.trim()}`)}
             className="btn-secondary text-xs"
           >
-            <UserX className="w-3.5 h-3.5 text-amber-400" />
+            <UserX className="w-3.5 h-3.5 text-amber-500" />
             Kick
           </button>
           <button
@@ -75,35 +75,35 @@ export default function PlayersTab({ server }) {
             Ban
           </button>
         </div>
-        {feedback && <div className="text-xs text-emerald-400">{feedback}</div>}
+        {feedback && <div className="text-xs text-claude-accent">{feedback}</div>}
       </div>
 
       <div className="card overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-          <span className="font-semibold text-sm flex items-center gap-2">
-            <Users className="w-4 h-4 text-emerald-400" />
+        <div className="px-5 py-3.5 border-b border-claude-border flex items-center justify-between">
+          <span className="font-semibold text-sm text-claude-text flex items-center gap-2">
+            <Users className="w-4 h-4 text-claude-accent" />
             Online Players ({players.length})
           </span>
         </div>
         {!isRunning ? (
-          <div className="p-10 text-center text-sm text-slate-500">
+          <div className="p-10 text-center text-sm text-claude-faint">
             Server is offline. Start the server to see online players.
           </div>
         ) : players.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">
+          <div className="p-10 text-center text-sm text-claude-faint">
             No players currently online.
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/70">
+          <div className="divide-y divide-claude-border">
             {players.map((p) => (
               <div key={p} className="px-5 py-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <img
                     src={`https://mc-heads.net/avatar/${encodeURIComponent(p)}/32`}
                     alt=""
-                    className="w-8 h-8 rounded-lg bg-surface-950"
+                    className="w-8 h-8 rounded-lg bg-claude-elevated"
                   />
-                  <span className="font-medium text-sm">{p}</span>
+                  <span className="font-medium text-sm text-claude-text">{p}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button onClick={() => runCmd(`op ${p}`)} className="btn-secondary text-xs py-1">

@@ -6,6 +6,7 @@ import {
   Skull,
   Terminal,
   Package,
+  Puzzle,
   Archive,
   FolderOpen,
   Sliders,
@@ -24,6 +25,7 @@ import ServerSettingsTab from './ServerSettingsTab.jsx';
 const TABS = [
   { id: 'console', label: 'Console', icon: Terminal },
   { id: 'plugins', label: 'Plugin Store', icon: Package },
+  { id: 'mods', label: 'Mod Store', icon: Puzzle },
   { id: 'backups', label: 'Backups', icon: Archive },
   { id: 'files', label: 'Files', icon: FolderOpen },
   { id: 'properties', label: 'Properties', icon: Sliders },
@@ -60,30 +62,32 @@ export default function ServerDetail({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="card p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="card p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">{server.name}</h1>
+            <h1 className="text-3xl font-medium heading-serif text-claude-text">
+              {server.name}
+            </h1>
             <span
-              className={`text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase ${
+              className={`text-xs font-medium px-2.5 py-0.5 rounded-full capitalize ${
                 status === 'running'
-                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                   : status === 'starting' || status === 'stopping' || status === 'installing'
-                  ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                  : 'bg-slate-800 text-slate-400'
+                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                  : 'bg-claude-elevated text-claude-muted'
               }`}
             >
               {status}
             </span>
           </div>
-          <div className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-2.5">
+          <div className="text-xs text-claude-muted mt-1.5 flex flex-wrap items-center gap-2.5">
             <span className="capitalize">{server.type} {server.version}</span>
             <span>·</span>
             <span>Port {server.port}</span>
             <span>·</span>
-            <span className="font-mono text-slate-500">{server.dir}</span>
+            <span className="font-mono text-claude-faint">{server.dir}</span>
           </div>
         </div>
 
@@ -107,7 +111,7 @@ export default function ServerDetail({
           <button
             onClick={() => power('stop')}
             disabled={!running || !!busyAction}
-            className="btn-secondary text-amber-300"
+            className="btn-secondary"
           >
             <Square className="w-4 h-4" />
             Stop
@@ -132,14 +136,14 @@ export default function ServerDetail({
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium shrink-0 transition ${
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium shrink-0 transition ${
                 active
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'bg-surface-900 text-slate-300 hover:bg-surface-800 border border-slate-800/80'
+                  ? 'bg-claude-accent text-white shadow-sm'
+                  : 'bg-claude-card text-claude-muted hover:text-claude-text border border-claude-border'
               }`}
             >
               <Icon className="w-4 h-4" />
-              {t.id === 'plugins' && server.type === 'fabric' ? 'Mod Store' : t.label}
+              {t.label}
             </button>
           );
         })}
@@ -149,7 +153,8 @@ export default function ServerDetail({
       {activeTab === 'console' && (
         <ConsoleTab server={server} logs={logs} onClearLogs={onClearLogs} />
       )}
-      {activeTab === 'plugins' && <PluginStoreTab server={server} />}
+      {activeTab === 'plugins' && <PluginStoreTab server={server} mode="plugin" />}
+      {activeTab === 'mods' && <PluginStoreTab server={server} mode="mod" />}
       {activeTab === 'backups' && (
         <BackupsTab server={server} onServerUpdated={onRefresh} />
       )}

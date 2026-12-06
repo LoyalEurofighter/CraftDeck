@@ -137,54 +137,52 @@ export default function BackupsTab({ server, onServerUpdated }) {
   return (
     <div className="space-y-5">
       {notice && (
-        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           {notice}
         </div>
       )}
       {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs">
           {error}
         </div>
       )}
 
-      {/* Choosable Backup Folder Card */}
       <div className="card p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
+          <div className="text-xs font-semibold uppercase tracking-wider text-claude-faint mb-1">
             Backup Storage Folder
           </div>
-          <div className="font-mono text-sm text-emerald-300 break-all">
+          <div className="font-mono text-sm text-claude-accent break-all">
             {backupInfo.backupDir || server.effectiveBackupDir}
           </div>
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-claude-faint mt-1">
             {backupInfo.customBackupDir
               ? 'Custom folder set for this server'
               : 'Using Global Default backup folder'}
           </div>
         </div>
         <button onClick={() => setShowPicker(true)} className="btn-secondary shrink-0">
-          <FolderOpen className="w-4 h-4 text-amber-400" />
+          <FolderOpen className="w-4 h-4 text-claude-accent" />
           Choose Folder
         </button>
       </div>
 
-      {/* Create Backup & Schedule */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <form onSubmit={handleCreateBackup} className="card p-5 space-y-3">
-          <div className="flex items-center gap-2 font-semibold text-sm">
-            <Archive className="w-4 h-4 text-emerald-400" />
+          <div className="flex items-center gap-2 font-semibold text-sm text-claude-text">
+            <Archive className="w-4 h-4 text-claude-accent" />
             Instant Backup
           </div>
-          <p className="text-xs text-slate-400">
-            Safely flushes world saves if the server is online and creates a compressed <code>.tar.gz</code> archive.
+          <p className="text-xs text-claude-muted">
+            Safely flushes world saves if online and creates a compressed <code>.tar.gz</code> archive.
           </p>
           <div className="flex gap-2">
             <input
               className="input"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="Optional label (e.g. Before Nether Update)"
+              placeholder="Optional label (e.g. Before Update)"
             />
             <button type="submit" disabled={creating} className="btn-primary shrink-0">
               <Plus className="w-4 h-4" />
@@ -195,16 +193,16 @@ export default function BackupsTab({ server, onServerUpdated }) {
 
         <form onSubmit={handleSaveSchedule} className="card p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-semibold text-sm">
-              <Clock className="w-4 h-4 text-sky-400" />
+            <div className="flex items-center gap-2 font-semibold text-sm text-claude-text">
+              <Clock className="w-4 h-4 text-claude-accent" />
               Scheduled Backups
             </div>
-            <label className="flex items-center gap-2 text-xs cursor-pointer">
+            <label className="flex items-center gap-2 text-xs text-claude-muted cursor-pointer">
               <input
                 type="checkbox"
                 checked={scheduleEnabled}
                 onChange={(e) => setScheduleEnabled(e.target.checked)}
-                className="accent-emerald-500"
+                className="accent-claude-accent"
               />
               Enabled
             </label>
@@ -212,7 +210,7 @@ export default function BackupsTab({ server, onServerUpdated }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Preset / Cron</label>
+              <label className="block text-[11px] text-claude-faint mb-1">Preset / Cron</label>
               <select
                 className="input text-xs"
                 value={CRON_PRESETS.some((p) => p.cron === backupCron) ? backupCron : 'custom'}
@@ -229,7 +227,7 @@ export default function BackupsTab({ server, onServerUpdated }) {
               </select>
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Keep Last N Backups</label>
+              <label className="block text-[11px] text-claude-faint mb-1">Keep Last N Backups</label>
               <input
                 type="number"
                 min={1}
@@ -255,23 +253,22 @@ export default function BackupsTab({ server, onServerUpdated }) {
         </form>
       </div>
 
-      {/* Backup History */}
       <div className="card overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-800 font-semibold text-sm">
+        <div className="px-5 py-3.5 border-b border-claude-border font-semibold text-sm text-claude-text">
           Saved Backups ({backupInfo.backups.length})
         </div>
         {backupInfo.backups.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">
+          <div className="p-10 text-center text-sm text-claude-faint">
             No backups created yet. Click &ldquo;Backup Now&rdquo; to create your first snapshot.
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/70">
+          <div className="divide-y divide-claude-border">
             {backupInfo.backups.map((b) => (
               <div key={b.id} className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-medium text-sm truncate">{b.label || b.filename}</div>
-                  <div className="text-xs text-slate-400 font-mono truncate">{b.filename}</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
+                  <div className="font-medium text-sm text-claude-text truncate">{b.label || b.filename}</div>
+                  <div className="text-xs text-claude-muted font-mono truncate">{b.filename}</div>
+                  <div className="text-[11px] text-claude-faint mt-0.5">
                     {new Date(b.createdAt).toLocaleString()} · {formatBytes(b.size)} · {b.folder}
                   </div>
                 </div>
@@ -291,10 +288,7 @@ export default function BackupsTab({ server, onServerUpdated }) {
                     <RotateCcw className="w-3.5 h-3.5" />
                     {restoringId === b.id ? 'Restoring...' : 'Restore'}
                   </button>
-                  <button
-                    onClick={() => handleDelete(b)}
-                    className="btn-danger text-xs py-1.5"
-                  >
+                  <button onClick={() => handleDelete(b)} className="btn-danger text-xs py-1.5">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>

@@ -3,30 +3,50 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 
-const USER_AGENT = 'CraftDeck/1.0.0 (Minecraft Server Manager)';
+const USER_AGENT = 'CraftDeck/1.1.0 (Minecraft Server Manager)';
 
-function getAddonDir(server) {
-  const folder = server.type === 'fabric' ? 'mods' : 'plugins';
+function getAddonDir(server, mode = 'auto') {
+  let folder;
+  if (mode === 'mod' || mode === 'mods') {
+    folder = 'mods';
+  } else if (mode === 'plugin' || mode === 'plugins') {
+    folder = 'plugins';
+  } else {
+    folder = ['fabric', 'forge', 'neoforge', 'quilt'].includes(server.type)
+      ? 'mods'
+      : 'plugins';
+  }
   const dir = path.join(server.dir, folder);
   fs.mkdirSync(dir, { recursive: true });
   return { dir, folder };
 }
 
-function getModrinthLoader(serverType) {
-  if (serverType === 'fabric') return 'fabric';
-  if (serverType === 'purpur') return 'purpur';
-  return 'paper';
-}
-
-export async function searchModrinth({ query = '', version = '', serverType = 'paper', category = '', offset = 0, limit = 20 }) {
+export async function searchModrinth({
+  query = '',
+  version = '',
+  mode = 'plugin', // 'plugin' | 'mod'
+  loader = '',
+  category = '',
+  offset = 0,
+  limit = 24,
+}) {
   const facets = [];
-  if (serverType === 'fabric') {
+  if (mode === 'mod') {
     facets.push(['project_type:mod']);
-    facets.push(['categories:fabric']);
+    if (loader) {
+      facets.push([`categories:${loader}`]);
+    } else {
+      facets.push(['categories:fabric', 'categories:neoforge', 'categories:forge', 'categories:quilt']);
+    }
   } else {
     facets.push(['project_type:plugin']);
-    facets.push(['categories:paper', 'categories:spigot', 'categories:bukkit', 'categories:purpur']);
+    if (loader) {
+      facets.push([`categories:${loader}`]);
+    } else {
+      facets.push(['categories:paper', 'categories:spigot', 'categories:bukkit', 'categories:purpur', 'categories:folia', 'categories:velocity']);
+    }
   }
+
   if (version) {
     facets.push([`versions:${version}`]);
   }
@@ -37,7 +57,7 @@ export async function searchModrinth({ query = '', version = '', serverType = 'p
   const params = new URLSearchParams({
     query: query.trim(),
     facets: JSON.stringify(facets),
-    limit: String(Math.min(40, Math.max(1, Number(limit) || 20))),
+    limit: String(Math.min(40, Math.max(1, Number(limit) || 24))),
     offset: String(Math.max(0, Number(offset) || 0)),
     index: query.trim() ? 'relevance' : 'downloads',
   });
@@ -52,6 +72,7 @@ export async function searchModrinth({ query = '', version = '', serverType = 'p
 
   return {
     source: 'modrinth',
+    mode,
     total: data.total_hits || 0,
     hits: (data.hits || []).map((h) => ({
       id: h.project_id,
@@ -64,14 +85,15 @@ export async function searchModrinth({ query = '', version = '', serverType = 'p
       categories: h.categories || [],
       versions: h.versions || [],
       source: 'modrinth',
-      url: `https://modrinth.com/${serverType === 'fabric' ? 'mod' : 'plugin'}/${h.slug}`,
+      mode,
+      url: `https://modrinth.com/${mode === 'mod' ? 'mod' : 'plugin'}/${h.slug}`,
     })),
   };
 }
 
-export async function searchHangar({ query = '', version = '', offset = 0, limit = 20 }) {
+export async function searchHangar({ query = '', version = '', offset = 0, limit = 24 }) {
   const params = new URLSearchParams({
-    limit: String(Math.min(25, Math.max(1, Number(limit) || 20))),
+    limit: String(Math.min(25, Math.max(1, Number(limit) || 24))),
     offset: String(Math.max(0, Number(offset) || 0)),
     sort: query.trim() ? '-stars' : '-downloads',
     platform: 'PAPER',
@@ -89,6 +111,7 @@ export async function searchHangar({ query = '', version = '', offset = 0, limit
 
   return {
     source: 'hangar',
+    mode: 'plugin',
     total: data.pagination?.count || 0,
     hits: (data.result || []).map((p) => ({
       id: `${p.namespace?.owner}/${p.namespace?.slug}`,
@@ -101,17 +124,23 @@ export async function searchHangar({ query = '', version = '', offset = 0, limit
       categories: p.category ? [p.category] : [],
       versions: [],
       source: 'hangar',
+      mode: 'plugin',
       url: `https://hangar.papermc.io/${p.namespace?.owner}/${p.namespace?.slug}`,
     })),
   };
 }
 
-export async function installPluginFromModrinth(server, projectId, mcVersion) {
-  const loader = getModrinthLoader(server.type);
+export async function installFromModrinth(server, projectId, { mcVersion, mode = 'plugin', loader = '' } = {}) {
   const loaders =
-    server.type === 'fabric'
-      ? ['fabric']
-      : ['paper', 'purpur', 'spigot', 'bukkit'];
+    mode === 'mod'
+      ? loader
+        ? [loader]
+        : ['fabric', 'neoforge', 'forge', 'quilt'].includes(server.type)
+        ? [server.type]
+        : ['fabric', 'neoforge', 'forge', 'quilt']
+      : loader
+      ? [loader]
+      : ['paper', 'purpur', 'spigot', 'bukkit', 'folia', 'velocity'];
 
   const params = new URLSearchParams({
     loaders: JSON.stringify(loaders),
@@ -126,7 +155,6 @@ export async function installPluginFromModrinth(server, projectId, mcVersion) {
   );
   let versions = res.ok ? await res.json() : [];
 
-  // Fallback without exact game_version filter if no exact match
   if (!versions.length) {
     const fallbackParams = new URLSearchParams({
       loaders: JSON.stringify(loaders),
@@ -139,7 +167,7 @@ export async function installPluginFromModrinth(server, projectId, mcVersion) {
   }
 
   if (!versions.length) {
-    throw new Error(`No compatible ${loader} build found for this project`);
+    throw new Error(`No compatible ${loaders.join('/')} build found for this project`);
   }
 
   const chosen = versions[0];
@@ -152,10 +180,10 @@ export async function installPluginFromModrinth(server, projectId, mcVersion) {
     throw new Error('No downloadable JAR file found in Modrinth version');
   }
 
-  return downloadAddonFile(server, file.url, file.filename);
+  return downloadAddonFile(server, file.url, file.filename, mode);
 }
 
-export async function installPluginFromHangar(server, projectId) {
+export async function installFromHangar(server, projectId) {
   const [owner, slug] = projectId.split('/');
   if (!owner || !slug) throw new Error('Invalid Hangar project ID');
 
@@ -177,11 +205,11 @@ export async function installPluginFromHangar(server, projectId) {
     throw new Error('No direct download URL available for this Hangar plugin');
   }
 
-  return downloadAddonFile(server, downloadUrl, filename);
+  return downloadAddonFile(server, downloadUrl, filename, 'plugin');
 }
 
-async function downloadAddonFile(server, url, rawFilename) {
-  const { dir, folder } = getAddonDir(server);
+async function downloadAddonFile(server, url, rawFilename, mode) {
+  const { dir, folder } = getAddonDir(server, mode);
   const safeName = path.basename(rawFilename).replace(/[^a-zA-Z0-9._-]/g, '_');
   const destPath = path.join(dir, safeName);
 
@@ -204,8 +232,8 @@ async function downloadAddonFile(server, url, rawFilename) {
   };
 }
 
-export function listInstalledAddons(server) {
-  const { dir, folder } = getAddonDir(server);
+export function listInstalledAddons(server, mode = 'plugin') {
+  const { dir, folder } = getAddonDir(server, mode);
   if (!fs.existsSync(dir)) return { folder, items: [] };
 
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -230,11 +258,11 @@ export function listInstalledAddons(server) {
   return { folder, items };
 }
 
-export function toggleAddon(server, filename) {
-  const { dir } = getAddonDir(server);
+export function toggleAddon(server, filename, mode = 'plugin') {
+  const { dir } = getAddonDir(server, mode);
   const safe = path.basename(filename);
   const fullPath = path.join(dir, safe);
-  if (!fs.existsSync(fullPath)) throw new Error('Plugin file not found');
+  if (!fs.existsSync(fullPath)) throw new Error('File not found');
 
   let newName;
   if (safe.endsWith('.jar.disabled')) {
@@ -242,17 +270,17 @@ export function toggleAddon(server, filename) {
   } else if (safe.endsWith('.jar')) {
     newName = `${safe}.disabled`;
   } else {
-    throw new Error('Not a valid plugin JAR file');
+    throw new Error('Not a valid JAR file');
   }
 
   fs.renameSync(fullPath, path.join(dir, newName));
   return { name: newName, enabled: newName.endsWith('.jar') };
 }
 
-export function deleteAddon(server, filename) {
-  const { dir } = getAddonDir(server);
+export function deleteAddon(server, filename, mode = 'plugin') {
+  const { dir } = getAddonDir(server, mode);
   const safe = path.basename(filename);
   const fullPath = path.join(dir, safe);
-  if (!fs.existsSync(fullPath)) throw new Error('Plugin file not found');
+  if (!fs.existsSync(fullPath)) throw new Error('File not found');
   fs.unlinkSync(fullPath);
 }

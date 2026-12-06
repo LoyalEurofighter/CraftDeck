@@ -47,20 +47,20 @@ export default function FolderPickerModal({ initialPath, onSelect, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="w-full max-w-lg card p-6 shadow-2xl">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-lg font-semibold">Choose Backup Folder</h3>
-            <p className="text-xs text-slate-400">Browse your home folder or create a new directory</p>
+            <h3 className="text-xl font-medium heading-serif text-claude-text">Choose Backup Folder</h3>
+            <p className="text-xs text-claude-muted">Browse your home folder or create a new directory</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-800 text-slate-400">
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-claude-elevated text-claude-muted">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex items-center gap-2 mb-3 bg-surface-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-emerald-300">
-          <Home className="w-4 h-4 shrink-0 text-slate-400" />
+        <div className="flex items-center gap-2 mb-3 bg-claude-elevated border border-claude-border rounded-xl px-3 py-2 text-xs font-mono text-claude-accent">
+          <Home className="w-4 h-4 shrink-0 text-claude-muted" />
           <span className="truncate">{data.current || '...'}</span>
         </div>
 
@@ -89,25 +89,27 @@ export default function FolderPickerModal({ initialPath, onSelect, onClose }) {
         </div>
 
         {error && (
-          <div className="mb-3 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+          <div className="mb-3 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs">
             {error}
           </div>
         )}
 
-        <div className="h-64 overflow-y-auto border border-slate-800 rounded-xl bg-surface-950 divide-y divide-slate-800/60">
+        <div className="h-64 overflow-y-auto border border-claude-border rounded-xl bg-claude-input divide-y divide-claude-border">
           {loading ? (
-            <div className="p-6 text-center text-xs text-slate-500">Loading folders...</div>
+            <div className="p-6 text-center text-xs text-claude-faint">Loading folders...</div>
           ) : data.folders.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-500">No subfolders here. You can select this folder or create a new one above.</div>
+            <div className="p-6 text-center text-xs text-claude-faint">
+              No subfolders here. Select this folder or create a new one above.
+            </div>
           ) : (
             data.folders.map((f) => (
               <button
                 key={f.path}
                 type="button"
                 onClick={() => loadFolder(f.path)}
-                className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-surface-850 text-left text-sm transition"
+                className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-claude-elevated text-left text-sm text-claude-text transition"
               >
-                <Folder className="w-4 h-4 text-amber-400 shrink-0" />
+                <Folder className="w-4 h-4 text-claude-accent shrink-0" />
                 <span className="truncate">{f.name}</span>
               </button>
             ))

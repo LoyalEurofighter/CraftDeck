@@ -1,6 +1,9 @@
 services:
   craftdeck:
-    build: .
+    build:
+      context: .
+      args:
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
     container_name: craftdeck
     restart: unless-stopped
     # Run as your host user so files in ~/minecraft are owned by YOU (never root!)
@@ -18,6 +21,9 @@ services:
       - BACKUP_BROWSE_ROOT=/host-home
       - HOST_HOME_DISPLAY=${HOST_HOME:-~}
       - HOST_SERVERS_DISPLAY=${HOST_HOME:-~}/minecraft/servers
+      - GITHUB_REPO=${GITHUB_REPO:-loyaleurofighter/craftdeck}
+      - GITHUB_BRANCH=${GITHUB_BRANCH:-main}
+      - BUILD_COMMIT=${BUILD_COMMIT:-unknown}
       - TZ=${TZ:-UTC}
     volumes:
       # All servers live in your home folder, NOT /var or /root

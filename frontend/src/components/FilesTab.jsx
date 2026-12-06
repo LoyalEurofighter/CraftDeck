@@ -16,7 +16,7 @@ export default function FilesTab({ server }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [editingFile, setEditingFile] = useState(null); // { path, content }
+  const [editingFile, setEditingFile] = useState(null);
   const [savingFile, setSavingFile] = useState(false);
 
   async function loadDir(relPath = currentPath) {
@@ -133,7 +133,7 @@ export default function FilesTab({ server }) {
             <ArrowUp className="w-3.5 h-3.5" />
             Up
           </button>
-          <span className="font-mono text-xs text-emerald-300 truncate">
+          <span className="font-mono text-xs text-claude-accent truncate">
             /{currentPath}
           </span>
         </div>
@@ -152,39 +152,39 @@ export default function FilesTab({ server }) {
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs">
           {error}
         </div>
       )}
 
       <div className="card overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-slate-500">Loading files...</div>
+          <div className="p-10 text-center text-sm text-claude-faint">Loading files...</div>
         ) : items.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">Empty directory</div>
+          <div className="p-10 text-center text-sm text-claude-faint">Empty directory</div>
         ) : (
-          <div className="divide-y divide-slate-800/70">
+          <div className="divide-y divide-claude-border">
             {items.map((item) => (
               <div
                 key={item.path}
-                className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-surface-850 transition"
+                className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-claude-elevated/60 transition"
               >
                 <button
                   onClick={() => openFile(item)}
                   className="flex items-center gap-3 min-w-0 flex-1 text-left"
                 >
                   {item.isDirectory ? (
-                    <Folder className="w-4 h-4 text-amber-400 shrink-0" />
+                    <Folder className="w-4 h-4 text-claude-accent shrink-0" />
                   ) : (
-                    <FileText className="w-4 h-4 text-slate-400 shrink-0" />
+                    <FileText className="w-4 h-4 text-claude-muted shrink-0" />
                   )}
-                  <span className="text-sm truncate">{item.name}</span>
+                  <span className="text-sm text-claude-text truncate">{item.name}</span>
                 </button>
-                <div className="flex items-center gap-4 shrink-0 text-xs text-slate-500">
+                <div className="flex items-center gap-4 shrink-0 text-xs text-claude-faint">
                   <span>{item.isDirectory ? 'Folder' : formatBytes(item.size)}</span>
                   <button
                     onClick={() => handleDelete(item)}
-                    className="p-1.5 rounded-lg hover:bg-rose-500/15 text-slate-500 hover:text-rose-300 transition"
+                    className="p-1.5 rounded-lg hover:bg-rose-500/10 text-claude-faint hover:text-rose-500 transition"
                     title="Delete"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -197,16 +197,16 @@ export default function FilesTab({ server }) {
       </div>
 
       {editingFile && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-4xl card p-5 flex flex-col max-h-[85vh]">
             <div className="flex items-center justify-between mb-3">
-              <div className="font-mono text-sm text-emerald-300 truncate">{editingFile.path}</div>
-              <button onClick={() => setEditingFile(null)} className="p-1.5 rounded-lg hover:bg-surface-800">
+              <div className="font-mono text-sm text-claude-accent truncate">{editingFile.path}</div>
+              <button onClick={() => setEditingFile(null)} className="p-1.5 rounded-lg hover:bg-claude-elevated">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <textarea
-              className="flex-1 min-h-[420px] w-full bg-[#070b12] border border-slate-800 rounded-xl p-4 font-mono text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
+              className="flex-1 min-h-[420px] w-full bg-[#141311] border border-claude-border rounded-xl p-4 font-mono text-xs text-[#f4f2ec] focus:outline-none focus:border-claude-accent"
               value={editingFile.content}
               onChange={(e) => setEditingFile({ ...editingFile, content: e.target.value })}
             />

@@ -3,11 +3,11 @@ import { Send, Trash2, Cpu, MemoryStick, Users } from 'lucide-react';
 import { api, formatBytes } from '../api.js';
 
 function colorizeLine(line) {
-  if (line.startsWith('[CraftDeck]')) return 'text-emerald-400';
+  if (line.startsWith('[CraftDeck]')) return 'text-[#d97757]';
   if (line.startsWith('> ')) return 'text-sky-300 font-semibold';
   if (/ERROR|STDERR|Exception|FATAL/i.test(line)) return 'text-rose-400';
   if (/WARN/i.test(line)) return 'text-amber-300';
-  return 'text-slate-200';
+  return 'text-[#e8e5dc]';
 }
 
 export default function ConsoleTab({ server, logs, onClearLogs }) {
@@ -69,45 +69,43 @@ export default function ConsoleTab({ server, logs, onClearLogs }) {
 
   return (
     <div className="space-y-4">
-      {/* Live Server Resource Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="card p-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Cpu className="w-4 h-4 text-emerald-400" />
+        <div className="card p-4 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs text-claude-muted">
+            <Cpu className="w-4 h-4 text-claude-accent" />
             CPU Usage
           </div>
-          <span className="text-sm font-bold tabular-nums">
+          <span className="text-sm font-semibold tabular-nums text-claude-text">
             {(server.runtime?.cpuPercent || 0).toFixed(1)}%
           </span>
         </div>
-        <div className="card p-3.5">
+        <div className="card p-4">
           <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="flex items-center gap-2 text-slate-400">
-              <MemoryStick className="w-4 h-4 text-sky-400" />
+            <span className="flex items-center gap-2 text-claude-muted">
+              <MemoryStick className="w-4 h-4 text-claude-accent" />
               RAM
             </span>
-            <span className="font-bold tabular-nums">
+            <span className="font-semibold tabular-nums text-claude-text">
               {formatBytes(server.runtime?.memoryBytes || 0)} / {server.maxRamMb} MB
             </span>
           </div>
-          <div className="h-1.5 bg-surface-950 rounded-full overflow-hidden">
-            <div className="h-full bg-sky-500 transition-all duration-300" style={{ width: `${ramPct}%` }} />
+          <div className="h-1.5 bg-claude-elevated rounded-full overflow-hidden">
+            <div className="h-full bg-claude-accent transition-all duration-300" style={{ width: `${ramPct}%` }} />
           </div>
         </div>
-        <div className="card p-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Users className="w-4 h-4 text-violet-400" />
+        <div className="card p-4 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs text-claude-muted">
+            <Users className="w-4 h-4 text-claude-accent" />
             Players Online
           </div>
-          <span className="text-sm font-bold tabular-nums">
+          <span className="text-sm font-semibold tabular-nums text-claude-text">
             {server.runtime?.playerCount || 0}
           </span>
         </div>
       </div>
 
-      {/* Terminal */}
       <div className="card overflow-hidden flex flex-col">
-        <div className="px-4 py-2.5 border-b border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+        <div className="px-4 py-2.5 border-b border-claude-border flex items-center justify-between text-xs text-claude-muted">
           <span className="font-mono">Live Console — {server.slug}</span>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-1.5 cursor-pointer">
@@ -115,20 +113,20 @@ export default function ConsoleTab({ server, logs, onClearLogs }) {
                 type="checkbox"
                 checked={autoScroll}
                 onChange={(e) => setAutoScroll(e.target.checked)}
-                className="accent-emerald-500"
+                className="accent-claude-accent"
               />
               Auto-scroll
             </label>
-            <button onClick={onClearLogs} className="hover:text-slate-200 flex items-center gap-1">
+            <button onClick={onClearLogs} className="hover:text-claude-text flex items-center gap-1">
               <Trash2 className="w-3.5 h-3.5" />
               Clear
             </button>
           </div>
         </div>
 
-        <div className="h-[430px] overflow-y-auto bg-[#070b12] p-4 font-mono text-xs leading-relaxed space-y-0.5">
+        <div className="h-[430px] overflow-y-auto bg-[#141311] p-4 font-mono text-xs leading-relaxed space-y-0.5">
           {logs.length === 0 ? (
-            <div className="text-slate-600">
+            <div className="text-[#6f6b63]">
               Console output will appear here when the server starts...
             </div>
           ) : (
@@ -141,7 +139,7 @@ export default function ConsoleTab({ server, logs, onClearLogs }) {
           <div ref={bottomRef} />
         </div>
 
-        <form onSubmit={handleSend} className="p-3 border-t border-slate-800/80 bg-surface-900 flex gap-2">
+        <form onSubmit={handleSend} className="p-3 border-t border-claude-border bg-claude-card flex gap-2">
           <input
             className="input font-mono text-xs"
             value={cmd}

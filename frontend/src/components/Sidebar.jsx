@@ -1,21 +1,24 @@
 import React from 'react';
 import {
-  Boxes,
+  Sparkles,
   LayoutDashboard,
   Plus,
   Settings,
   LogOut,
   Server,
+  Sun,
+  Moon,
+  ArrowUpCircle,
 } from 'lucide-react';
 
 function StatusDot({ status }) {
   if (status === 'running') {
-    return <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />;
+    return <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />;
   }
   if (status === 'starting' || status === 'stopping' || status === 'installing') {
-    return <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />;
+    return <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />;
   }
-  return <span className="w-2 h-2 rounded-full bg-slate-600" />;
+  return <span className="w-2 h-2 rounded-full bg-claude-faint/50 shrink-0" />;
 }
 
 export default function Sidebar({
@@ -29,20 +32,31 @@ export default function Sidebar({
   onOpenCreate,
   onLogout,
   user,
+  theme,
+  onToggleTheme,
+  updateStatus,
 }) {
   return (
-    <aside className="w-64 shrink-0 bg-surface-900 border-r border-slate-800/80 flex flex-col h-screen sticky top-0">
-      <div className="p-5 flex items-center gap-3 border-b border-slate-800/70">
-        <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-          <Boxes className="w-5 h-5" />
+    <aside className="w-64 shrink-0 bg-claude-sidebar border-r border-claude-border flex flex-col h-screen sticky top-0">
+      <div className="px-5 pt-5 pb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-claude-accent/15 text-claude-accent flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4" />
+          </div>
+          <span className="text-xl font-medium heading-serif truncate text-claude-text">
+            {panelName || 'CraftDeck'}
+          </span>
         </div>
-        <div className="min-w-0">
-          <div className="font-bold text-base tracking-tight truncate">{panelName || 'CraftDeck'}</div>
-          <div className="text-[11px] text-slate-400">Minecraft Panel</div>
-        </div>
+        <button
+          onClick={onToggleTheme}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          className="p-2 rounded-xl hover:bg-claude-elevated text-claude-muted hover:text-claude-text transition"
+        >
+          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
       </div>
 
-      <div className="p-3">
+      <div className="px-3 pb-3">
         <button onClick={onOpenCreate} className="btn-primary w-full py-2.5">
           <Plus className="w-4 h-4" />
           New Server
@@ -52,22 +66,22 @@ export default function Sidebar({
       <nav className="flex-1 overflow-y-auto px-3 space-y-1">
         <button
           onClick={onSelectDashboard}
-          className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
             activeView === 'dashboard'
-              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
-              : 'text-slate-300 hover:bg-surface-800'
+              ? 'bg-claude-elevated text-claude-text'
+              : 'text-claude-muted hover:bg-claude-elevated/60 hover:text-claude-text'
           }`}
         >
           <LayoutDashboard className="w-4 h-4" />
-          Dashboard
+          Overview
         </button>
 
-        <div className="pt-4 pb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          Servers ({servers.length})
+        <div className="pt-5 pb-1.5 px-3 text-[11px] font-medium text-claude-faint">
+          Your Servers
         </div>
 
         {servers.length === 0 ? (
-          <div className="px-3 py-2 text-xs text-slate-500">No servers yet</div>
+          <div className="px-3 py-2 text-xs text-claude-faint">No servers created yet</div>
         ) : (
           servers.map((srv) => {
             const active = activeView === 'server' && selectedServerId === srv.id;
@@ -75,15 +89,15 @@ export default function Sidebar({
               <button
                 key={srv.id}
                 onClick={() => onSelectServer(srv.id)}
-                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition ${
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm transition ${
                   active
-                    ? 'bg-surface-800 text-white border border-slate-700'
-                    : 'text-slate-300 hover:bg-surface-850'
+                    ? 'bg-claude-elevated text-claude-text font-medium'
+                    : 'text-claude-muted hover:bg-claude-elevated/60 hover:text-claude-text'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Server className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="truncate font-medium">{srv.name}</span>
+                  <Server className="w-4 h-4 opacity-70 shrink-0" />
+                  <span className="truncate">{srv.name}</span>
                 </div>
                 <StatusDot status={srv.runtime?.status} />
               </button>
@@ -92,24 +106,37 @@ export default function Sidebar({
         )}
       </nav>
 
-      <div className="p-3 border-t border-slate-800/70 space-y-1">
+      <div className="p-3 border-t border-claude-border space-y-1">
+        {updateStatus?.updateAvailable && (
+          <button
+            onClick={onSelectSettings}
+            className="w-full mb-1 px-3 py-2 rounded-xl bg-claude-accent/15 border border-claude-accent/30 text-claude-accent text-xs font-medium flex items-center gap-2 hover:bg-claude-accent/20 transition"
+          >
+            <ArrowUpCircle className="w-4 h-4 shrink-0" />
+            <span className="truncate">Update available ({updateStatus.latestCommit})</span>
+          </button>
+        )}
+
         <button
           onClick={onSelectSettings}
           className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition ${
             activeView === 'settings'
-              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
-              : 'text-slate-300 hover:bg-surface-800'
+              ? 'bg-claude-elevated text-claude-text font-medium'
+              : 'text-claude-muted hover:bg-claude-elevated/60 hover:text-claude-text'
           }`}
         >
           <Settings className="w-4 h-4" />
-          Global Settings
+          Settings &amp; Updates
         </button>
-        <div className="flex items-center justify-between px-3 py-2 text-xs text-slate-400">
-          <span className="truncate">Signed in as <b className="text-slate-200">{user?.username}</b></span>
+
+        <div className="flex items-center justify-between px-3 py-2 text-xs text-claude-muted">
+          <span className="truncate">
+            <b className="text-claude-text font-medium">{user?.username}</b>
+          </span>
           <button
             onClick={onLogout}
             title="Sign out"
-            className="p-1.5 rounded-lg hover:bg-surface-800 text-slate-400 hover:text-rose-300 transition"
+            className="p-1.5 rounded-lg hover:bg-claude-elevated text-claude-muted hover:text-rose-500 transition"
           >
             <LogOut className="w-4 h-4" />
           </button>

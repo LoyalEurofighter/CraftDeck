@@ -2,39 +2,95 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Claude warm parchment light theme */
+  --bg-main: #faf9f5;
+  --bg-sidebar: #f3f1e9;
+  --bg-card: #ffffff;
+  --bg-elevated: #f5f3ec;
+  --bg-input: #ffffff;
+  --border-subtle: #e6e2d6;
+  --border-strong: #d4cfc0;
+  --text-primary: #1a1917;
+  --text-secondary: #5e5c56;
+  --text-faint: #8e8a80;
+}
+
+.dark {
+  /* Claude warm charcoal dark theme */
+  --bg-main: #1f1e1c;
+  --bg-sidebar: #181715;
+  --bg-card: #282623;
+  --bg-elevated: #312f2b;
+  --bg-input: #1b1a18;
+  --border-subtle: #383530;
+  --border-strong: #4a4640;
+  --text-primary: #f4f2ec;
+  --text-secondary: #aca89e;
+  --text-faint: #7b776e;
+}
+
 @layer base {
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  ::selection {
+    background-color: rgba(217, 119, 87, 0.25);
+  }
+
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #0f1624;
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #24324d;
+    background: var(--border-strong);
     border-radius: 9999px;
   }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #33476b;
-  }
+}
+
+.heading-serif {
+  font-family: 'Newsreader', Georgia, 'Iowan Old Style', serif;
+  letter-spacing: -0.015em;
 }
 
 .card {
-  @apply bg-surface-900/90 border border-slate-800/80 rounded-2xl;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  @apply rounded-2xl transition-colors;
 }
 
 .btn-primary {
-  @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-medium text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition disabled:opacity-50 disabled:cursor-not-allowed;
+  background-color: #d97757;
+  color: #ffffff;
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm;
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: #c76443;
 }
 
 .btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl font-medium text-sm bg-surface-800 hover:bg-surface-700 text-slate-100 border border-slate-700/70 transition disabled:opacity-50 disabled:cursor-not-allowed;
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl font-medium text-sm transition disabled:opacity-50 disabled:cursor-not-allowed;
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--border-strong);
 }
 
 .btn-danger {
-  @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl font-medium text-sm bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl font-medium text-sm bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 dark:text-rose-400 border border-rose-500/25 transition disabled:opacity-50 disabled:cursor-not-allowed;
 }
 
 .input {
-  @apply w-full bg-surface-950 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 transition;
+  background-color: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  @apply w-full rounded-xl px-3.5 py-2 text-sm placeholder:text-claude-faint focus:outline-none focus:border-claude-accent focus:ring-2 focus:ring-claude-accent/20 transition;
 }
