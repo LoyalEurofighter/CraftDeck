@@ -1,0 +1,27 @@
+services:
+  craftdeck:
+    build: .
+    container_name: craftdeck
+    restart: unless-stopped
+    # Run as your host user so files in ~/minecraft are owned by YOU (never root!)
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      - "${PANEL_PORT:-4040}:4040"
+      # Minecraft server ports (expand range if you run more servers)
+      - "25565-25575:25565-25575/tcp"
+      - "25565-25575:25565-25575/udp"
+    environment:
+      - PORT=4040
+      - DATA_DIR=/home/craftdeck/data
+      - SERVERS_DIR=/home/craftdeck/servers
+      - BACKUPS_DIR=/host-home/minecraft/backups
+      - BACKUP_BROWSE_ROOT=/host-home
+      - HOST_HOME_DISPLAY=${HOST_HOME:-~}
+      - HOST_SERVERS_DISPLAY=${HOST_HOME:-~}/minecraft/servers
+      - TZ=${TZ:-UTC}
+    volumes:
+      # All servers live in your home folder, NOT /var or /root
+      - "${HOST_HOME:-~}/minecraft/servers:/home/craftdeck/servers"
+      - "${HOST_HOME:-~}/minecraft/data:/home/craftdeck/data"
+      # Mount your home folder so you can pick ANY backup folder in the UI
+      - "${HOST_HOME:-~}:/host-home"
