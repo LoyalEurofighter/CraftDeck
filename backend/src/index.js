@@ -25,7 +25,20 @@ import {
   verifyToken,
 } from './auth.js';
 import { getHostStats } from './sysStats.js';
-import { ServerManager } from './serverManager.js';
+import {
+  ServerManager,
+  validateServerPort,
+  getPortSummary,
+  listCrashReports,
+  readCrashReport,
+} from './serverManager.js';
+import { listJavaRuntimes } from './javaRuntimes.js';
+import {
+  createSchedule,
+  validateScheduleInput,
+  executeTask,
+  syncTaskSchedules,
+} from './taskScheduler.js';
 import {
   SERVER_PLATFORMS,
   getAvailableVersions,
@@ -208,6 +221,14 @@ app.post(
 );
 
 // --- Minecraft Platforms & Versions ---
+app.get('/api/system/java-runtimes', authMiddleware, (req, res) => {
+  res.json({ runtimes: listJavaRuntimes() });
+});
+
+app.get('/api/servers/ports', authMiddleware, (req, res) => {
+  res.json(getPortSummary());
+});
+
 app.get('/api/platforms', authMiddleware, (req, res) => {
   res.json({ platforms: SERVER_PLATFORMS });
 });
@@ -236,14 +257,20 @@ app.post(
   '/api/servers',
   authMiddleware,
   wrap(async (req, res) => {
-    const server = await serverManager.createServer(req.body);
+    const portCheck = validateServerPort(req.body.port ?? 25565);
+    const server = await serverManager.createServer({
+      ...req.body,
+      port: portCheck.port,
+    });
     syncBackupSchedules(() => serverManager);
+    syncTaskSchedules(() => serverManager);
     res.status(201).json({
       server: {
         ...server,
         effectiveBackupDir: getEffectiveBackupDir(server),
         runtime: serverManager.getPublicStatus(server.id),
       },
+      portWarning: portCheck.warning,
     });
   })
 );
@@ -275,15 +302,28 @@ app.put(
       'jarFile',
       'extraJvmArgs',
       'backupCron',
+      'javaVersion',
     ];
     for (const f of fields) {
       if (typeof req.body[f] === 'string') patch[f] = req.body[f];
     }
-    if (req.body.port !== undefined) patch.port = Number(req.body.port) || 25565;
+    let portWarning = null;
+    if (req.body.port !== undefined) {
+      const portCheck = validateServerPort(req.body.port, server.id);
+      patch.port = portCheck.port;
+      portWarning = portCheck.warning;
+    }
     if (req.body.minRamMb !== undefined) patch.minRamMb = Math.max(256, Number(req.body.minRamMb) || 1024);
     if (req.body.maxRamMb !== undefined) patch.maxRamMb = Math.max(512, Number(req.body.maxRamMb) || 2048);
     if (req.body.aikarFlags !== undefined) patch.aikarFlags = Boolean(req.body.aikarFlags);
     if (req.body.autoStart !== undefined) patch.autoStart = Boolean(req.body.autoStart);
+    if (req.body.autoRestart !== undefined) patch.autoRestart = Boolean(req.body.autoRestart);
+    if (req.body.maxRestartAttempts !== undefined) {
+      patch.maxRestartAttempts = Math.max(1, Math.min(10, Number(req.body.maxRestartAttempts) || 3));
+    }
+    if (req.body.restartWindowMinutes !== undefined) {
+      patch.restartWindowMinutes = Math.max(1, Math.min(60, Number(req.body.restartWindowMinutes) || 5));
+    }
     if (req.body.backupScheduleEnabled !== undefined) {
       patch.backupScheduleEnabled = Boolean(req.body.backupScheduleEnabled);
     }
@@ -311,6 +351,7 @@ app.put(
         effectiveBackupDir: getEffectiveBackupDir(updated),
         runtime: serverManager.getPublicStatus(updated.id),
       },
+      portWarning,
     });
   })
 );
@@ -322,7 +363,100 @@ app.delete(
     const deleteFiles = req.query.deleteFiles === 'true';
     await serverManager.deleteServer(req.params.id, deleteFiles);
     syncBackupSchedules(() => serverManager);
+    syncTaskSchedules(() => serverManager);
     res.json({ ok: true });
+  })
+);
+
+// --- Crash Reports ---
+app.get(
+  '/api/servers/:id/crash-reports',
+  authMiddleware,
+  wrap(async (req, res) => {
+    const server = store.getServer(req.params.id);
+    if (!server) return res.status(404).json({ error: 'Server not found' });
+    res.json({ reports: listCrashReports(server.dir) });
+  })
+);
+
+app.get(
+  '/api/servers/:id/crash-reports/:filename',
+  authMiddleware,
+  wrap(async (req, res) => {
+    const server = store.getServer(req.params.id);
+    if (!server) return res.status(404).json({ error: 'Server not found' });
+    res.json(readCrashReport(server.dir, req.params.filename));
+  })
+);
+
+// --- Scheduled Tasks ---
+app.get(
+  '/api/servers/:id/schedules',
+  authMiddleware,
+  wrap(async (req, res) => {
+    const server = store.getServer(req.params.id);
+    if (!server) return res.status(404).json({ error: 'Server not found' });
+    res.json({ schedules: store.getSchedules(server.id) });
+  })
+);
+
+app.post(
+  '/api/servers/:id/schedules',
+  authMiddleware,
+  wrap(async (req, res) => {
+    const server = store.getServer(req.params.id);
+    if (!server) return res.status(404).json({ error: 'Server not found' });
+    const task = createSchedule(server.id, req.body);
+    syncTaskSchedules(() => serverManager);
+    res.status(201).json({ schedule: task });
+  })
+);
+
+app.put(
+  '/api/servers/:id/schedules/:taskId',
+  authMiddleware,
+  wrap(async (req, res) => {
+    const server = store.getServer(req.params.id);
+    if (!server) return res.status(404).json({ error: 'Server not found' });
+    const existing = store.getSchedule(req.params.taskId);
+    if (!existing || existing.serverId !== server.id) {
+      return res.status(404).json({ error: 'Scheduled task not found' });
+    }
+    const validated = validateScheduleInput({ ...existing, ...req.body });
+    const updated = store.updateSchedule(existing.id, validated);
+    syncTaskSchedules(() => serverManager);
+    res.json({ schedule: updated });
+  })
+);
+
+app.delete(
+  '/api/servers/:id/schedules/:taskId',
+  authMiddleware,
+  wrap(async (req, res) => {
+    const server = store.getServer(req.params.id);
+    if (!server) return res.status(404).json({ error: 'Server not found' });
+    const existing = store.getSchedule(req.params.taskId);
+    if (!existing || existing.serverId !== server.id) {
+      return res.status(404).json({ error: 'Scheduled task not found' });
+    }
+    store.deleteSchedule(existing.id);
+    syncTaskSchedules(() => serverManager);
+    res.json({ ok: true });
+  })
+);
+
+app.post(
+  '/api/servers/:id/schedules/:taskId/run',
+  authMiddleware,
+  wrap(async (req, res) => {
+    const server = store.getServer(req.params.id);
+    if (!server) return res.status(404).json({ error: 'Server not found' });
+    const existing = store.getSchedule(req.params.taskId);
+    if (!existing || existing.serverId !== server.id) {
+      return res.status(404).json({ error: 'Scheduled task not found' });
+    }
+    const result = await executeTask(existing, serverManager);
+    res.json({ result, schedule: store.getSchedule(existing.id) });
   })
 );
 
@@ -686,8 +820,13 @@ serverManager.on('stats', ({ serverId, cpuPercent, memoryBytes }) => {
   broadcast({ type: 'stats', serverId, cpuPercent, memoryBytes });
 });
 
+serverManager.on('crash', ({ serverId, crash }) => {
+  broadcast({ type: 'crash', serverId, crash });
+});
+
 // Initialize schedules and auto-start servers
 syncBackupSchedules(() => serverManager);
+syncTaskSchedules(() => serverManager);
 serverManager.autoStartServers();
 
 httpServer.listen(PORT, '0.0.0.0', () => {

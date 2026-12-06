@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Sparkles, FolderOpen } from 'lucide-react';
+import { X, Sparkles, FolderOpen, AlertTriangle } from 'lucide-react';
 import { api } from '../api.js';
 import FolderPickerModal from './FolderPickerModal.jsx';
 
@@ -24,10 +24,14 @@ export default function CreateServerModal({ onClose, onCreated }) {
   const [versionSearch, setVersionSearch] = useState('');
   const [includeSnapshots, setIncludeSnapshots] = useState(false);
   const [port, setPort] = useState(25565);
+  const [portInfo, setPortInfo] = useState(null);
+  const [javaVersion, setJavaVersion] = useState('auto');
+  const [javaRuntimes, setJavaRuntimes] = useState([]);
   const [minRamMb, setMinRamMb] = useState(1024);
   const [maxRamMb, setMaxRamMb] = useState(2048);
   const [aikarFlags, setAikarFlags] = useState(true);
   const [autoStart, setAutoStart] = useState(false);
+  const [autoRestart, setAutoRestart] = useState(true);
   const [acceptEula, setAcceptEula] = useState(true);
   const [motd, setMotd] = useState('Welcome to our CraftDeck Server');
   const [backupDir, setBackupDir] = useState('');
@@ -35,6 +39,18 @@ export default function CreateServerModal({ onClose, onCreated }) {
   const [loadingVersions, setLoadingVersions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    api('/api/servers/ports')
+      .then((d) => {
+        setPortInfo(d);
+        if (d.nextAvailable) setPort(d.nextAvailable);
+      })
+      .catch(() => {});
+    api('/api/system/java-runtimes')
+      .then((d) => setJavaRuntimes(d.runtimes || []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (type === 'custom') return;
@@ -54,6 +70,12 @@ export default function CreateServerModal({ onClose, onCreated }) {
     ? versions.filter((v) => v.toLowerCase().includes(versionSearch.trim().toLowerCase()))
     : versions;
 
+  const portNum = Number(port);
+  const conflictingServer = portInfo?.used?.find((u) => u.port === portNum);
+  const outsideDefaultRange =
+    portInfo?.defaultRange &&
+    (portNum < portInfo.defaultRange.min || portNum > portInfo.defaultRange.max);
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
@@ -68,8 +90,10 @@ export default function CreateServerModal({ onClose, onCreated }) {
           port: Number(port),
           minRamMb: Number(minRamMb),
           maxRamMb: Number(maxRamMb),
+          javaVersion,
           aikarFlags,
           autoStart,
+          autoRestart,
           acceptEula,
           motd,
           backupDir,
@@ -122,6 +146,18 @@ export default function CreateServerModal({ onClose, onCreated }) {
                 max={65535}
                 required
               />
+              {conflictingServer && (
+                <p className="text-[11px] text-rose-500 mt-1 flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  Already used by &ldquo;{conflictingServer.serverName}&rdquo;
+                </p>
+              )}
+              {!conflictingServer && outsideDefaultRange && (
+                <p className="text-[11px] text-amber-500 mt-1 flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3 shrink-0" />
+                  Outside default Docker range ({portInfo.defaultRange.min}–{portInfo.defaultRange.max})
+                </p>
+              )}
             </div>
           </div>
 
@@ -208,9 +244,26 @@ export default function CreateServerModal({ onClose, onCreated }) {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-claude-muted mb-1.5">MOTD</label>
-            <input className="input" value={motd} onChange={(e) => setMotd(e.target.value)} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-claude-muted mb-1.5">MOTD</label>
+              <input className="input" value={motd} onChange={(e) => setMotd(e.target.value)} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-claude-muted mb-1.5">Java Runtime</label>
+              <select
+                className="input"
+                value={javaVersion}
+                onChange={(e) => setJavaVersion(e.target.value)}
+              >
+                <option value="auto">Auto (Recommended)</option>
+                {javaRuntimes.map((rt) => (
+                  <option key={rt.id} value={rt.id}>
+                    {rt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div>
@@ -253,6 +306,15 @@ export default function CreateServerModal({ onClose, onCreated }) {
                 className="accent-claude-accent"
               />
               Auto-start on boot
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoRestart}
+                onChange={(e) => setAutoRestart(e.target.checked)}
+                className="accent-claude-accent"
+              />
+              Auto-restart on crash
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input

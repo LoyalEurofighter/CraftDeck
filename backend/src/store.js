@@ -13,6 +13,7 @@ const DEFAULT_DB = {
     panelName: 'CraftDeck',
   },
   backupHistory: [],
+  schedules: [],
 };
 
 let state = loadDb();
@@ -25,6 +26,7 @@ function loadDb() {
         ...DEFAULT_DB,
         ...parsed,
         settings: { ...DEFAULT_DB.settings, ...(parsed.settings || {}) },
+        schedules: Array.isArray(parsed.schedules) ? parsed.schedules : [],
       };
     }
   } catch (err) {
@@ -74,6 +76,7 @@ export const store = {
   deleteServer: (id) => {
     state.servers = state.servers.filter((s) => s.id !== id);
     state.backupHistory = state.backupHistory.filter((b) => b.serverId !== id);
+    state.schedules = state.schedules.filter((t) => t.serverId !== id);
     saveDb();
   },
 
@@ -95,6 +98,28 @@ export const store = {
   },
   deleteBackupRecord: (backupId) => {
     state.backupHistory = state.backupHistory.filter((b) => b.id !== backupId);
+    saveDb();
+  },
+
+  getSchedules: (serverId) =>
+    serverId
+      ? state.schedules.filter((t) => t.serverId === serverId)
+      : state.schedules,
+  getSchedule: (taskId) => state.schedules.find((t) => t.id === taskId),
+  addSchedule: (task) => {
+    state.schedules.push(task);
+    saveDb();
+    return task;
+  },
+  updateSchedule: (taskId, patch) => {
+    const idx = state.schedules.findIndex((t) => t.id === taskId);
+    if (idx === -1) return null;
+    state.schedules[idx] = { ...state.schedules[idx], ...patch };
+    saveDb();
+    return state.schedules[idx];
+  },
+  deleteSchedule: (taskId) => {
+    state.schedules = state.schedules.filter((t) => t.id !== taskId);
     saveDb();
   },
 };

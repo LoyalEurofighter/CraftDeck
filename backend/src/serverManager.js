@@ -8,6 +8,88 @@ import { store } from './store.js';
 import { downloadServerJar } from './jarDownloader.js';
 import { writeServerProperties } from './fileManager.js';
 import { getProcessStats } from './sysStats.js';
+import { resolveJavaBin } from './javaRuntimes.js';
+
+export const DEFAULT_PORT_MIN = 25565;
+export const DEFAULT_PORT_MAX = 25575;
+
+export function validateServerPort(port, excludeServerId = null) {
+  const num = Number(port);
+  if (!Number.isInteger(num) || num < 1024 || num > 65535) {
+    throw new Error('Port must be a number between 1024 and 65535');
+  }
+  const conflict = store
+    .getServers()
+    .find((s) => s.id !== excludeServerId && Number(s.port) === num);
+  if (conflict) {
+    throw new Error(`Port ${num} is already used by "${conflict.name}"`);
+  }
+  const outsideDefaultRange = num < DEFAULT_PORT_MIN || num > DEFAULT_PORT_MAX;
+  return {
+    port: num,
+    warning: outsideDefaultRange
+      ? `Port ${num} is outside the default Docker range (${DEFAULT_PORT_MIN}-${DEFAULT_PORT_MAX}). Make sure it is mapped in docker-compose.yml.`
+      : null,
+  };
+}
+
+export function getPortSummary() {
+  const used = store.getServers().map((s) => ({
+    port: Number(s.port),
+    serverId: s.id,
+    serverName: s.name,
+  }));
+  const usedSet = new Set(used.map((u) => u.port));
+  let nextAvailable = DEFAULT_PORT_MIN;
+  while (usedSet.has(nextAvailable) && nextAvailable < 65535) {
+    nextAvailable += 1;
+  }
+  return {
+    used,
+    nextAvailable,
+    defaultRange: { min: DEFAULT_PORT_MIN, max: DEFAULT_PORT_MAX },
+  };
+}
+
+export function listCrashReports(serverDir) {
+  const crashDir = path.join(serverDir, 'crash-reports');
+  if (!fs.existsSync(crashDir)) return [];
+  return fs
+    .readdirSync(crashDir, { withFileTypes: true })
+    .filter((e) => e.isFile() && /\.(txt|log)$/i.test(e.name))
+    .map((e) => {
+      const full = path.join(crashDir, e.name);
+      const stat = fs.statSync(full);
+      return {
+        name: e.name,
+        size: stat.size,
+        modifiedAt: stat.mtime.toISOString(),
+      };
+    })
+    .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+}
+
+export function readCrashReport(serverDir, filename) {
+  const safeName = path.basename(String(filename || ''));
+  if (!safeName || safeName !== filename || !/\.(txt|log)$/i.test(safeName)) {
+    throw new Error('Invalid crash report filename');
+  }
+  const crashDir = path.resolve(serverDir, 'crash-reports');
+  const target = path.resolve(crashDir, safeName);
+  if (!target.startsWith(crashDir + path.sep) || !fs.existsSync(target)) {
+    throw new Error('Crash report not found');
+  }
+  const stat = fs.statSync(target);
+  if (stat.size > 2 * 1024 * 1024) {
+    throw new Error('Crash report is too large to display (>2 MB)');
+  }
+  return {
+    name: safeName,
+    size: stat.size,
+    modifiedAt: stat.mtime.toISOString(),
+    content: fs.readFileSync(target, 'utf8'),
+  };
+}
 
 const MAX_LOG_LINES = 500;
 
@@ -59,6 +141,10 @@ export class ServerManager extends EventEmitter {
         players: new Set(),
         cpuPercent: 0,
         memoryBytes: 0,
+        expectedStop: false,
+        crashTimestamps: [],
+        lastCrash: null,
+        restartTimer: null,
       });
     }
     return this.runtimes.get(serverId);
@@ -74,6 +160,7 @@ export class ServerManager extends EventEmitter {
       playerCount: rt.players.size,
       cpuPercent: rt.cpuPercent,
       memoryBytes: rt.memoryBytes,
+      lastCrash: rt.lastCrash,
     };
   }
 
@@ -118,9 +205,15 @@ export class ServerManager extends EventEmitter {
     aikarFlags = true,
     acceptEula = true,
     autoStart = false,
+    autoRestart = false,
+    maxRestartAttempts = 3,
+    restartWindowMinutes = 5,
+    javaVersion = 'auto',
     backupDir = '',
     motd = 'A CraftDeck Minecraft Server',
   }) {
+    validateServerPort(port);
+
     const id = crypto.randomUUID();
     let slug = slugify(name);
     const existingSlugs = new Set(store.getServers().map((s) => s.slug));
@@ -144,7 +237,11 @@ export class ServerManager extends EventEmitter {
       maxRamMb: Number(maxRamMb) || 2048,
       aikarFlags: Boolean(aikarFlags),
       extraJvmArgs: '',
+      javaVersion: javaVersion || 'auto',
       autoStart: Boolean(autoStart),
+      autoRestart: Boolean(autoRestart),
+      maxRestartAttempts: Math.max(1, Math.min(10, Number(maxRestartAttempts) || 3)),
+      restartWindowMinutes: Math.max(1, Math.min(60, Number(restartWindowMinutes) || 5)),
       backupDir: backupDir || '',
       backupScheduleEnabled: false,
       backupCron: '0 4 * * *',
@@ -227,16 +324,29 @@ export class ServerManager extends EventEmitter {
     }
     jvmArgs.push('-jar', server.jarFile || 'server.jar', 'nogui');
 
+    if (rt.restartTimer) {
+      clearTimeout(rt.restartTimer);
+      rt.restartTimer = null;
+    }
+
+    const { bin: javaBin, label: javaLabel } = resolveJavaBin(
+      server.javaVersion || 'auto',
+      server.version,
+      server.type
+    );
+
     rt.status = 'starting';
+    rt.expectedStop = false;
+    rt.lastCrash = null;
     rt.players.clear();
     rt.startedAt = new Date().toISOString();
     this.appendLog(
       serverId,
-      `[CraftDeck] Starting ${server.name} (${server.type} ${server.version}) on port ${server.port}...`
+      `[CraftDeck] Starting ${server.name} (${server.type} ${server.version}) on port ${server.port} using ${javaLabel}...`
     );
     this.emitStatus(serverId);
 
-    const child = spawn('java', jvmArgs, {
+    const child = spawn(javaBin, jvmArgs, {
       cwd: server.dir,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
@@ -278,6 +388,7 @@ export class ServerManager extends EventEmitter {
     });
 
     child.on('exit', (code, signal) => {
+      const wasExpected = rt.expectedStop;
       this.appendLog(
         serverId,
         `[CraftDeck] Server process exited (code=${code ?? 'null'}, signal=${signal ?? 'none'}).`
@@ -289,6 +400,65 @@ export class ServerManager extends EventEmitter {
       rt.players.clear();
       rt.cpuPercent = 0;
       rt.memoryBytes = 0;
+
+      const isCrash = !wasExpected && (code !== 0 || signal !== null);
+      if (isCrash) {
+        const latestServer = store.getServer(serverId);
+        const windowMs = (latestServer?.restartWindowMinutes || 5) * 60 * 1000;
+        const maxAttempts = latestServer?.maxRestartAttempts || 3;
+        const now = Date.now();
+        rt.crashTimestamps = rt.crashTimestamps.filter((ts) => now - ts <= windowMs);
+        rt.crashTimestamps.push(now);
+        const attempt = rt.crashTimestamps.length;
+
+        if (latestServer?.autoRestart && attempt <= maxAttempts) {
+          const delaySec = Math.min(120, 5 * Math.pow(3, attempt - 1));
+          rt.lastCrash = {
+            at: new Date().toISOString(),
+            code,
+            signal,
+            attempt,
+            maxAttempts,
+            restartScheduled: true,
+            nextRetryInSec: delaySec,
+          };
+          this.appendLog(
+            serverId,
+            `[CraftDeck] Unexpected exit detected. Auto-restarting in ${delaySec}s (attempt ${attempt}/${maxAttempts})...`
+          );
+          rt.restartTimer = setTimeout(() => {
+            rt.restartTimer = null;
+            try {
+              const current = store.getServer(serverId);
+              if (current && !rt.process && !rt.expectedStop) {
+                this.startServer(serverId);
+              }
+            } catch (err) {
+              this.appendLog(serverId, `[CraftDeck] Auto-restart failed: ${err.message}`);
+            }
+          }, delaySec * 1000);
+        } else {
+          rt.lastCrash = {
+            at: new Date().toISOString(),
+            code,
+            signal,
+            attempt,
+            maxAttempts,
+            restartScheduled: false,
+            nextRetryInSec: null,
+          };
+          if (latestServer?.autoRestart) {
+            this.appendLog(
+              serverId,
+              `[CraftDeck] Crash loop detected (${attempt} crashes in ${latestServer.restartWindowMinutes || 5}m). Auto-restart paused.`
+            );
+          }
+        }
+        this.emit('crash', { serverId, crash: rt.lastCrash });
+      } else {
+        rt.lastCrash = null;
+      }
+
       this.emitStatus(serverId);
     });
   }
@@ -306,7 +476,16 @@ export class ServerManager extends EventEmitter {
 
   stopServer(serverId) {
     const rt = this.getRuntime(serverId);
-    if (!rt.process) return;
+    if (rt.restartTimer) {
+      clearTimeout(rt.restartTimer);
+      rt.restartTimer = null;
+    }
+    rt.expectedStop = true;
+    rt.lastCrash = null;
+    if (!rt.process) {
+      this.emitStatus(serverId);
+      return;
+    }
     rt.status = 'stopping';
     this.emitStatus(serverId);
     this.appendLog(serverId, '[CraftDeck] Sending graceful stop command...');
@@ -319,7 +498,16 @@ export class ServerManager extends EventEmitter {
 
   killServer(serverId) {
     const rt = this.getRuntime(serverId);
-    if (!rt.process) return;
+    if (rt.restartTimer) {
+      clearTimeout(rt.restartTimer);
+      rt.restartTimer = null;
+    }
+    rt.expectedStop = true;
+    rt.lastCrash = null;
+    if (!rt.process) {
+      this.emitStatus(serverId);
+      return;
+    }
     this.appendLog(serverId, '[CraftDeck] Force killing server process (SIGKILL)...');
     rt.process.kill('SIGKILL');
   }
@@ -386,6 +574,11 @@ export class ServerManager extends EventEmitter {
     clearInterval(this.statsInterval);
     const promises = [];
     for (const [serverId, rt] of this.runtimes.entries()) {
+      if (rt.restartTimer) {
+        clearTimeout(rt.restartTimer);
+        rt.restartTimer = null;
+      }
+      rt.expectedStop = true;
       if (rt.process) {
         promises.push(
           new Promise((resolve) => {

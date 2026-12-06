@@ -9,6 +9,7 @@ import {
   Puzzle,
   FileCode2,
   Archive,
+  Clock,
   FolderOpen,
   Sliders,
   Users,
@@ -19,6 +20,7 @@ import ConsoleTab from './ConsoleTab.jsx';
 import PluginStoreTab from './PluginStoreTab.jsx';
 import PluginConfigsTab from './PluginConfigsTab.jsx';
 import BackupsTab from './BackupsTab.jsx';
+import SchedulesTab from './SchedulesTab.jsx';
 import FilesTab from './FilesTab.jsx';
 import PropertiesTab from './PropertiesTab.jsx';
 import PlayersTab from './PlayersTab.jsx';
@@ -30,6 +32,7 @@ const TABS = [
   { id: 'mods', label: 'Mod Store', icon: Puzzle },
   { id: 'configs', label: 'Plugin Configs', icon: FileCode2 },
   { id: 'backups', label: 'Backups', icon: Archive },
+  { id: 'schedules', label: 'Schedules', icon: Clock },
   { id: 'files', label: 'Files', icon: FolderOpen },
   { id: 'properties', label: 'Properties', icon: Sliders },
   { id: 'players', label: 'Players', icon: Users },
@@ -162,6 +165,7 @@ export default function ServerDetail({
       {activeTab === 'backups' && (
         <BackupsTab server={server} onServerUpdated={onRefresh} />
       )}
+      {activeTab === 'schedules' && <SchedulesTab server={server} />}
       {activeTab === 'files' && <FilesTab server={server} />}
       {activeTab === 'properties' && <PropertiesTab server={server} />}
       {activeTab === 'players' && <PlayersTab server={server} />}

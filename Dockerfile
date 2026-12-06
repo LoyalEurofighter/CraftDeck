@@ -6,10 +6,11 @@ RUN npm install
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Runtime (Java 21 JRE + Node.js 22)
+# Stage 2: Runtime (Java 21 + Java 17 JRE, optional Java 8 JRE + Node.js 22)
 FROM eclipse-temurin:21-jre-jammy
 
 ARG BUILD_COMMIT=unknown
+ARG INSTALL_JAVA_8=false
 ENV BUILD_COMMIT=${BUILD_COMMIT}
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -20,10 +21,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     procps \
     tar \
     gzip \
+    wget \
   && mkdir -p /etc/apt/keyrings \
   && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg \
   && echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" > /etc/apt/sources.list.d/nodesource.list \
-  && apt-get update && apt-get install -y --no-install-recommends nodejs \
+  && wget -qO - https://packages.adoptium.net/artifactory/api/gpg/key/public | gpg --dearmor -o /etc/apt/keyrings/adoptium.gpg \
+  && echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb jammy main" > /etc/apt/sources.list.d/adoptium.list \
+  && apt-get update && apt-get install -y --no-install-recommends \
+    nodejs \
+    temurin-17-jre \
+  && if [ "$INSTALL_JAVA_8" = "true" ]; then apt-get install -y --no-install-recommends temurin-8-jre; fi \
   && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

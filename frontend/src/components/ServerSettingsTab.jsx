@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Save, Trash2, Download, CheckCircle2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Save, Trash2, Download, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { api } from '../api.js';
 
 export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
@@ -8,21 +8,34 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
   const [minRamMb, setMinRamMb] = useState(server.minRamMb);
   const [maxRamMb, setMaxRamMb] = useState(server.maxRamMb);
   const [jarFile, setJarFile] = useState(server.jarFile || 'server.jar');
+  const [javaVersion, setJavaVersion] = useState(server.javaVersion || 'auto');
+  const [javaRuntimes, setJavaRuntimes] = useState([]);
   const [aikarFlags, setAikarFlags] = useState(Boolean(server.aikarFlags));
   const [autoStart, setAutoStart] = useState(Boolean(server.autoStart));
+  const [autoRestart, setAutoRestart] = useState(Boolean(server.autoRestart));
+  const [maxRestartAttempts, setMaxRestartAttempts] = useState(server.maxRestartAttempts || 3);
+  const [restartWindowMinutes, setRestartWindowMinutes] = useState(server.restartWindowMinutes || 5);
   const [extraJvmArgs, setExtraJvmArgs] = useState(server.extraJvmArgs || '');
   const [saving, setSaving] = useState(false);
   const [reinstalling, setReinstalling] = useState(false);
   const [newType, setNewType] = useState(server.type);
   const [newVersion, setNewVersion] = useState(server.version);
   const [notice, setNotice] = useState('');
+  const [portWarning, setPortWarning] = useState('');
+
+  useEffect(() => {
+    api('/api/system/java-runtimes')
+      .then((d) => setJavaRuntimes(d.runtimes || []))
+      .catch(() => {});
+  }, []);
 
   async function handleSave(e) {
     e.preventDefault();
     setSaving(true);
     setNotice('');
+    setPortWarning('');
     try {
-      await api(`/api/servers/${server.id}`, {
+      const res = await api(`/api/servers/${server.id}`, {
         method: 'PUT',
         body: {
           name,
@@ -30,12 +43,17 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
           minRamMb: Number(minRamMb),
           maxRamMb: Number(maxRamMb),
           jarFile,
+          javaVersion,
           aikarFlags,
           autoStart,
+          autoRestart,
+          maxRestartAttempts: Number(maxRestartAttempts),
+          restartWindowMinutes: Number(restartWindowMinutes),
           extraJvmArgs,
         },
       });
       setNotice('Server settings saved!');
+      if (res.portWarning) setPortWarning(res.portWarning);
       onUpdated();
     } catch (err) {
       alert(err.message);
@@ -86,6 +104,13 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
         </div>
       )}
 
+      {portWarning && (
+        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          {portWarning}
+        </div>
+      )}
+
       <form onSubmit={handleSave} className="card p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -120,6 +145,21 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
             <input className="input font-mono text-xs" value={jarFile} onChange={(e) => setJarFile(e.target.value)} />
           </div>
           <div>
+            <label className="block text-xs text-claude-muted mb-1.5">Java Runtime</label>
+            <select
+              className="input"
+              value={javaVersion}
+              onChange={(e) => setJavaVersion(e.target.value)}
+            >
+              <option value="auto">Auto (Recommended for MC version)</option>
+              {javaRuntimes.map((rt) => (
+                <option key={rt.id} value={rt.id}>
+                  {rt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="md:col-span-2">
             <label className="block text-xs text-claude-muted mb-1.5">Extra JVM Flags</label>
             <input
               className="input font-mono text-xs"
@@ -149,7 +189,47 @@ export default function ServerSettingsTab({ server, onUpdated, onDeleted }) {
             />
             Auto-start server when CraftDeck boots
           </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={autoRestart}
+              onChange={(e) => setAutoRestart(e.target.checked)}
+              className="accent-claude-accent"
+            />
+            Auto-restart on crash
+          </label>
         </div>
+
+        {autoRestart && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-claude-border">
+            <div>
+              <label className="block text-xs text-claude-muted mb-1.5">
+                Max Restart Attempts (before pausing)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                className="input"
+                value={maxRestartAttempts}
+                onChange={(e) => setMaxRestartAttempts(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-claude-muted mb-1.5">
+                Crash Window (minutes)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={60}
+                className="input"
+                value={restartWindowMinutes}
+                onChange={(e) => setRestartWindowMinutes(e.target.value)}
+              />
+            </div>
+          </div>
+        )}
       </form>
 
       <form onSubmit={handleReinstall} className="card p-6 space-y-4">
