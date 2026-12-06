@@ -9,7 +9,7 @@ set -euo pipefail
 
 PANEL_PORT="${PANEL_PORT:-4040}"
 SSH_PORT="${SSH_PORT:-22}"
-AUTO_UPDATE_MINUTES="${AUTO_UPDATE_MINUTES:-5}"
+AUTO_UPDATE_MINUTES="${AUTO_UPDATE_MINUTES:-1}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [[ "${1:-}" != "" ]]; then
@@ -72,21 +72,58 @@ BUILD_COMMIT=${COMMIT_SHA}
 TZ=${TZ_VAL}
 EOF
 
-chmod +x "${SCRIPT_DIR}/update.sh"
+chmod +x "${SCRIPT_DIR}/update.sh" "${SCRIPT_DIR}/deploy.sh"
 
-# Install automatic background updater via cron (checks GitHub every 5 minutes)
-if command -v crontab >/dev/null 2>&1; then
-  CRON_LINE="*/${AUTO_UPDATE_MINUTES} * * * * ${SCRIPT_DIR}/update.sh >> ${HOST_HOME}/minecraft/data/updater.log 2>&1"
+# Install automatic background updater (prefer systemd user timer, fallback to cron)
+UPDATER_INSTALLED=0
+if command -v systemctl >/dev/null 2>&1 && systemctl --user status >/dev/null 2>&1; then
+  mkdir -p "${HOST_HOME}/.config/systemd/user"
+  cat > "${HOST_HOME}/.config/systemd/user/craftdeck-updater.service" <<EOF
+[Unit]
+Description=CraftDeck GitHub Auto-Updater
+
+[Service]
+Type=oneshot
+WorkingDirectory=${SCRIPT_DIR}
+ExecStart=/bin/bash -lc '${SCRIPT_DIR}/update.sh >> ${HOST_HOME}/minecraft/data/updater.log 2>&1'
+EOF
+  cat > "${HOST_HOME}/.config/systemd/user/craftdeck-updater.timer" <<EOF
+[Unit]
+Description=Check for CraftDeck GitHub updates every ${AUTO_UPDATE_MINUTES} minute(s)
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=${AUTO_UPDATE_MINUTES}min
+Unit=craftdeck-updater.service
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl --user daemon-reload
+  systemctl --user enable --now craftdeck-updater.timer
+  loginctl enable-linger "$(whoami)" >/dev/null 2>&1 || true
+  echo "==> Auto-updater enabled via systemd user timer (every ${AUTO_UPDATE_MINUTES} min)"
+  UPDATER_INSTALLED=1
+fi
+
+if [[ "$UPDATER_INSTALLED" -eq 0 ]] && command -v crontab >/dev/null 2>&1; then
+  CRON_LINE="*/${AUTO_UPDATE_MINUTES} * * * * /bin/bash ${SCRIPT_DIR}/update.sh >> ${HOST_HOME}/minecraft/data/updater.log 2>&1"
   (crontab -l 2>/dev/null | grep -v "${SCRIPT_DIR}/update.sh" || true; echo "$CRON_LINE") | crontab -
-  echo "==> Auto-updater enabled (checks GitHub every ${AUTO_UPDATE_MINUTES} min)"
-else
-  echo "==> Note: crontab not found; you can run ./update.sh manually or install cron."
+  echo "==> Auto-updater enabled via cron (every ${AUTO_UPDATE_MINUTES} min)"
+  UPDATER_INSTALLED=1
+fi
+
+if [[ "$UPDATER_INSTALLED" -eq 0 ]]; then
+  echo "==> Warning: Neither systemd user timers nor crontab available. Run ./update.sh manually."
 fi
 
 echo "==> Wrote .env (HOME=${HOST_HOME}, UID=${PUID}, GID=${PGID}, PORT=${PANEL_PORT}, COMMIT=${COMMIT_SHA})"
 echo "==> Building and starting CraftDeck container..."
 cd "${SCRIPT_DIR}"
 docker compose up -d --build
+
+# Run a quick initial check so .update-status.json is populated right away
+"${SCRIPT_DIR}/update.sh" >> "${HOST_HOME}/minecraft/data/updater.log" 2>&1 || true
 
 IP_ADDR="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo ""
@@ -95,5 +132,6 @@ echo " CraftDeck is running!"
 echo " Web Panel:      http://${IP_ADDR:-localhost}:${PANEL_PORT}"
 echo " Servers Folder: ${HOST_HOME}/minecraft/servers"
 echo " Backups Folder: ${HOST_HOME}/minecraft/backups (changeable in UI)"
-echo " Auto-Updater:   Active (every ${AUTO_UPDATE_MINUTES} min from ${REPO_SLUG})"
+echo " Auto-Updater:   Active (checks every ${AUTO_UPDATE_MINUTES} min)"
+echo " Updater Log:    ${HOST_HOME}/minecraft/data/updater.log"
 echo "======================================================"

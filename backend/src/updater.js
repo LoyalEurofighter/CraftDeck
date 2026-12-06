@@ -10,12 +10,23 @@ export const BUILD_COMMIT = process.env.BUILD_COMMIT || 'unknown';
 
 const TRIGGER_FILE = path.join(DATA_DIR, '.trigger-update');
 const STATUS_FILE = path.join(DATA_DIR, '.update-status.json');
+const LOG_FILE = path.join(DATA_DIR, 'updater.log');
 
 export async function checkUpdateStatus() {
   let hostStatus = null;
   try {
     if (fs.existsSync(STATUS_FILE)) {
       hostStatus = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8'));
+    }
+  } catch {
+    // ignore
+  }
+
+  let recentLog = '';
+  try {
+    if (fs.existsSync(LOG_FILE)) {
+      const lines = fs.readFileSync(LOG_FILE, 'utf8').trim().split(/\r?\n/);
+      recentLog = lines.slice(-15).join('\n');
     }
   } catch {
     // ignore
@@ -65,6 +76,7 @@ export async function checkUpdateStatus() {
     updatePending: fs.existsSync(TRIGGER_FILE),
     autoUpdaterActive: Boolean(hostStatus?.lastCheckedAt),
     hostStatus,
+    recentLog,
     checkError,
   };
 }

@@ -172,8 +172,14 @@ export default function GlobalSettings({ onSettingsChanged, updateStatus, onRefr
         {updateStatus?.hostStatus?.lastCheckedAt && (
           <div className="text-xs text-claude-faint">
             Host auto-updater last checked:{' '}
-            {new Date(updateStatus.hostStatus.lastCheckedAt).toLocaleString()} ({updateStatus.hostStatus.state})
+            {new Date(updateStatus.hostStatus.lastCheckedAt).toLocaleString()} ({updateStatus.hostStatus.state} — {updateStatus.hostStatus.message})
           </div>
+        )}
+
+        {updateStatus?.recentLog && (
+          <pre className="p-3 rounded-xl bg-[#11100f] border border-claude-border text-[11px] font-mono text-claude-muted overflow-x-auto max-h-36">
+            {updateStatus.recentLog}
+          </pre>
         )}
 
         {updateMsg && (
