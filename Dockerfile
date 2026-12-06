@@ -6,13 +6,14 @@ RUN npm install
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Runtime (Java 21 + Java 17 JRE, optional Java 8 JRE + Node.js 22)
-FROM eclipse-temurin:21-jre-jammy
+# Stage 2: Runtime (Java 25 + Java 21 + Java 17 JRE, optional Java 8 JRE + Node.js 22)
+FROM eclipse-temurin:25-jre-jammy
 
 ARG BUILD_COMMIT=unknown
 ARG INSTALL_JAVA_8=false
 ENV BUILD_COMMIT=${BUILD_COMMIT}
 ENV DEBIAN_FRONTEND=noninteractive
+ENV JAVA_25_BIN=/opt/java/openjdk/bin/java
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
@@ -29,6 +30,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb jammy main" > /etc/apt/sources.list.d/adoptium.list \
   && apt-get update && apt-get install -y --no-install-recommends \
     nodejs \
+    temurin-21-jre \
     temurin-17-jre \
   && if [ "$INSTALL_JAVA_8" = "true" ]; then apt-get install -y --no-install-recommends temurin-8-jre; fi \
   && rm -rf /var/lib/apt/lists/*

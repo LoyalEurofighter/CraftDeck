@@ -28,8 +28,8 @@ function findJvmBinary(major) {
     }
   }
 
-  // Fallback for eclipse-temurin base image default location (Java 21)
-  if (major === 21 && fs.existsSync('/opt/java/openjdk/bin/java')) {
+  // Fallback for eclipse-temurin base image default location (Java 25)
+  if (major === 25 && fs.existsSync('/opt/java/openjdk/bin/java')) {
     return '/opt/java/openjdk/bin/java';
   }
 
@@ -38,7 +38,7 @@ function findJvmBinary(major) {
 
 export function listJavaRuntimes() {
   const runtimes = [];
-  for (const major of [21, 17, 8]) {
+  for (const major of [25, 21, 17, 8]) {
     const bin = findJvmBinary(major);
     if (bin) {
       runtimes.push({
@@ -63,12 +63,21 @@ export function listJavaRuntimes() {
 export function inferRecommendedJava(mcVersion = '', serverType = '') {
   if (serverType === 'velocity') return '21';
 
-  const match = String(mcVersion || '').match(/^1\.(\d+)(?:\.(\d+))?/);
-  if (!match) return '21';
+  const ver = String(mcVersion || '').trim();
+
+  // Year-based Minecraft versions (e.g. 26.1, 26.2+) require Java 25
+  const yearMatch = ver.match(/^(\d{2,})\.(\d+)/);
+  if (yearMatch && Number(yearMatch[1]) >= 26) {
+    return '25';
+  }
+
+  const match = ver.match(/^1\.(\d+)(?:\.(\d+))?/);
+  if (!match) return '25';
 
   const minor = Number(match[1]);
   const patch = Number(match[2] || 0);
 
+  if (minor >= 22) return '25';
   if (minor > 20 || (minor === 20 && patch >= 5)) return '21';
   if (minor >= 17) return '17';
   return '8';
@@ -88,8 +97,8 @@ export function resolveJavaBin(javaVersion = 'auto', mcVersion = '', serverType 
     return { bin: rt.bin, resolvedVersion: rt.id, label: rt.label };
   }
 
-  // Graceful fallback order: 21 -> 17 -> 8 -> first available -> 'java'
-  for (const fallbackId of ['21', '17', '8', 'system']) {
+  // Graceful fallback order: 25 -> 21 -> 17 -> 8 -> first available -> 'java'
+  for (const fallbackId of ['25', '21', '17', '8', 'system']) {
     if (byId.has(fallbackId)) {
       const rt = byId.get(fallbackId);
       return {
